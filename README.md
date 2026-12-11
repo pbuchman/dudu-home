@@ -67,6 +67,8 @@ npm test
 
 [Routebook setup and integration tests](routebook/README.md) use checked-in synthetic fixtures.
 Server runtime secrets and actual recorded locations remain outside the repository.
+Optional [backend error reporting](routebook/README.md#backend-error-reporting) is off by
+default. It never includes locations or changes the Android app.
 
 ## What it does
 

@@ -20,3 +20,15 @@ test('private runtime config validates permissions, binding, loopback and thresh
   for(const x of [{...config,public:{host:'0.0.0.0',port:8791}},{...config,private:config.public},{...config,devices:[...config.devices,...config.devices]},{...config,devices:[{device_id:fixtureDevice,token:'short'}]},{...config,derivation:{gap_seconds:0}},{...config,extra:1}]){await write(x);await assert.rejects(loadConfig(path));}
  }finally{await rm(dir,{recursive:true});}
 });
+test('reporting is off by default and rejects a misbound or incomplete opt-in',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'routebook-reporting-config-')),path=join(dir,'config.json');
+ const base={database_url:'postgresql://postgres@127.0.0.1/routebook_synthetic',public:{host:'127.0.0.1',port:8791},private:{host:'127.0.0.1',port:8794},devices:[],derivation:{},rate_limit_per_minute:120};
+ const key='1'.repeat(32), origin='https://errors.example.test', reporting={dsn:`https://${key}@errors.example.test/42`,origin,project_id:42,environment:'staging',release:'a'.repeat(40)};
+ const read=async(value:unknown)=>{await writeFile(path,JSON.stringify(value),{mode:0o600});return loadConfig(path);};
+ try{
+  assert.equal((await read(base)).error_reporting,undefined);
+  assert.deepEqual((await read({...base,error_reporting:reporting})).error_reporting,reporting);
+  for(const override of [{dsn:undefined},{dsn:`${reporting.dsn}/`},{dsn:`${reporting.dsn}?x=1`},{dsn:`https://${key}:private@errors.example.test/42`},{dsn:`https://${key}@errors.example.test/042`},{origin:origin+'/'},{origin:'https://other.example.test'},{origin:'http://errors.example.test'},{project_id:43},{project_id:'42'},{environment:'production'},{release:'short'},{extra:true}])
+   await assert.rejects(read({...base,error_reporting:{...reporting,...override}}),{message:'Invalid error reporting configuration'}, JSON.stringify(override));
+ }finally{await rm(dir,{recursive:true});}
+});

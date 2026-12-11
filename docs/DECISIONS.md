@@ -1,5 +1,12 @@
 # Design decisions
 
+## Optional Routebook backend error reporting
+
+- Keep reporting off by default and emit only a static category for unexpected HTTP
+  handler failures. Never send GPS or request/exception details, and never retry events.
+- Keep Android, web UI, gate and Roborock unchanged. Verify with synthetic data;
+  publication is source-only and does not authorize runtime or device changes.
+
 ## 1.5.1 release and compact street card
 
 - Keep first-fix motion gated by a verified new boot or DUDU wake, with private startup,

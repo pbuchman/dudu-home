@@ -72,7 +72,7 @@ Configuration shape (replace placeholders; this is not a working credential file
 {
   "database_url": "postgresql://ROUTEBOOK_ROLE:PRIVATE_PASSWORD@127.0.0.1:5432/routebook",
   "public": { "host": "127.0.0.1", "port": 8791 },
-  "private": { "host": "127.0.0.1", "port": 8792 },
+  "private": { "host": "127.0.0.1", "port": 8794 },
   "devices": [{
     "device_id": "00000000-0000-4000-8000-000000000001",
     "token": "REPLACE_WITH_PRIVATE_RANDOM_BASE64URL_TOKEN"
@@ -127,6 +127,36 @@ HTTPS forwards solely to the public loopback listener. Do not expose private8792
 the tunnel, do not enable Tailscale Funnel, and do not put tokens in frontend config. No TLS
 or redirects are implemented on loopback: HTTPS terminates at the authorized ingress.
 Deployment and UI serving belong to the infrastructure/UI workstreams, not this backend.
+
+## Backend error reporting
+
+Reporting is off unless the backend's protected runtime JSON includes an
+`error_reporting` object with exactly these five fields:
+
+| Field | Contract |
+| --- | --- |
+| `origin` | Independently approved HTTPS ingest origin, with no trailing slash |
+| `project_id` | Positive numeric ID of the dedicated backend project |
+| `environment` | `dev`, `staging` or `prod`, matching the SentryBox key binding |
+| `release` | Lowercase full 40-character commit SHA of the backend build |
+| `dsn` | Dedicated backend ingest DSN bound to that origin and project |
+
+Keep the whole configuration outside Git in the existing protected file. A partial
+or inconsistent opt-in is rejected at startup. The Node client sends a static
+ingest or private API failure category only when the existing HTTP error handler
+maps an unexpected exception to 503. Expected HTTP errors, readiness and startup
+failures, errors after an SSE response is taken over, and all Android and browser
+activity are excluded. The event does not contain original exception text, stacks,
+request data, device IDs, GPS points, places or database values. Every HTTPS
+attempt is best effort, bounded, and never replayed; it does not change the
+Routebook response or add forwarding.
+
+Local tests use invented input and a disposable TLS receiver to validate the
+generated Envelope and transport. To qualify a real integration, use an isolated
+Routebook and SentryBox, trigger a synthetic backend failure in the test fixture,
+and match its exact event ID in the private occurrence view and redacted download.
+No production crash route, hardware test or production GPS upload is part of this
+check. See [private rollout and rollback](docs/HOME_DEV.md#optional-backend-error-reporting).
 
 ## Read cost and derivation
 

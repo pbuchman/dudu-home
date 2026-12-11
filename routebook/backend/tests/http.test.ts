@@ -41,3 +41,22 @@ test('malformed HTTP framing returns only a safe code',async()=>{
   });assert.match(response,/400 Bad Request/);assert.deepEqual(JSON.parse(response.split('\r\n\r\n')[1]),{code:'invalid_framing'});
  }finally{await publicApp.close();await privateApp.close();}
 });
+test('opt-in reports only unexpected handler failures by static surface',async()=>{
+ const seen:unknown[][]=[];
+ const store=new MemoryStore();
+ const {publicApp,privateApp}=createServers(store,{devices:[{device_id:fixtureDevice,token}],now,reportUnexpected:(...values:unknown[])=>{seen.push(values);throw Error('reporter failure');}});
+ try{
+  assert.equal((await publicApp.inject({method:'POST',url:'/v1/ingest',payload:'bad'})).statusCode,401);
+  assert.equal((await privateApp.inject('/v1/latest')).statusCode,422);
+  assert.equal((await privateApp.inject('/v1/analytics?device_id='+fixtureDevice+'&from=2026-10-05&to=2026-10-05')).statusCode,503);
+  assert.equal(seen.length,0);
+  store.failCommit=true;
+  const response=await publicApp.inject({method:'POST',url:'/v1/ingest',headers:{authorization:`Bearer ${token}`},payload:payload()});
+  assert.equal(response.statusCode,503);assert.equal(response.headers['retry-after'],'2');assert.deepEqual(response.json(),{code:'database_unavailable'});
+  assert.equal((await privateApp.inject('/health')).statusCode,503);
+  store.latestSnapshot=async()=>{throw Error('synthetic private canary, never report message');};
+  const privateResponse=await privateApp.inject({url:`/v1/latest?device_id=${fixtureDevice}`,headers:{'x-synthetic':'never report headers'}});
+  assert.equal(privateResponse.statusCode,503);assert.equal(privateResponse.headers['retry-after'],'2');assert.deepEqual(privateResponse.json(),{code:'database_unavailable'});
+  assert.deepEqual(seen,[['ingest'],['private_api']]);
+ }finally{await publicApp.close();await privateApp.close();}
+});
