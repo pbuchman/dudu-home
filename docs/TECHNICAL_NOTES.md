@@ -456,6 +456,8 @@ Nie zastępują testu poleceń telefonicznych na konkretnym firmware DUDU7.
 Routebook receives copied fixes after automation and manual trip processing, including early
 returns, without another GPS subscription or action lease. Its durable queue and HTTPS worker
 are independent of SYU IPC; see ROUTEBOOK.md. No calling safety rule changes.
+Optional [Routebook server reporting](../routebook/README.md#backend-error-reporting)
+is isolated from the collector, gate, Roborock and all Android code.
 
 Version 1.4.0-rc1 adds detailed analysis only in the private backend/web application. The Android
 collector, ingestion protocol and persisted pending events are unchanged. Its only Android

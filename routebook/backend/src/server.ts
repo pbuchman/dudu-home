@@ -7,7 +7,8 @@ import { HttpError, defaults, type CommitEvent, type Derivation, type Store } fr
 import { analyticsBounds } from './analytics.js';
 import { computeAnalytics } from './analytics-computation.js';
 import { placeBody, type AnalyticsStore } from './places.js';
-interface Options { devices:{device_id:string;token:string}[]; derivation?:Derivation; rate_limit_per_minute?:number; now?:()=>string }
+export type ErrorSurface = 'ingest' | 'private_api';
+interface Options { devices:{device_id:string;token:string}[]; derivation?:Derivation; rate_limit_per_minute?:number; now?:()=>string; reportUnexpected?:(surface:ErrorSurface)=>void }
 export function createServers(store:Store&Partial<AnalyticsStore>,opts:Options) {
   const now=opts.now??(()=>new Date().toISOString()),cfg=opts.derivation??defaults;
   const events=new EventEmitter();events.setMaxListeners(0);
@@ -16,10 +17,13 @@ export function createServers(store:Store&Partial<AnalyticsStore>,opts:Options) 
   };
   const publicApp=Fastify({logger:false,clientErrorHandler,bodyLimit:256*1024,exposeHeadRoutes:false});
   const privateApp=Fastify({logger:false,clientErrorHandler,exposeHeadRoutes:false});
-  for(const app of [publicApp,privateApp]) {
+  for(const [app,surface] of [[publicApp,'ingest'],[privateApp,'private_api']] as const) {
     app.setNotFoundHandler((_req,reply)=>reply.code(404).send({code:'not_found'}));
     app.setErrorHandler((err,_req,reply)=>{const status=err instanceof HttpError?err.statusCode:(err as any).statusCode===413?413:(err as any).statusCode===415?415:(err as any).statusCode===400?400:503;
       reply.code(status);if(status===503)reply.header('Retry-After','2');if(status===429&&!reply.hasHeader('Retry-After'))reply.header('Retry-After','1');reply.send({code:err instanceof HttpError?err.code:status===413?'body_too_large':status===415?'unsupported_media_type':status===400?'invalid_framing':'database_unavailable'});
+      if(status===503 && !(err instanceof HttpError) && _req.routeOptions.url!=='/health') {
+        try { opts.reportUnexpected?.(surface); } catch { /* Reporting cannot affect response. */ }
+      }
     });
   }
   const bindings=opts.devices.map(d=>({...d,digest:createHash('sha256').update(d.token).digest()}));

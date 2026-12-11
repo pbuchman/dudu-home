@@ -2,6 +2,7 @@ import pg from 'pg';
 import { loadConfig } from './config.js';
 import { PgStore } from './store.js';
 import { createServers } from './server.js';
+import { createErrorReporter } from './error-reporting.js';
 async function main() {
   const path=process.env.ROUTEBOOK_CONFIG;if(!path)throw Error('ROUTEBOOK_CONFIG required');
   const config=await loadConfig(path);
@@ -12,7 +13,7 @@ async function main() {
   if(process.argv.includes('--bootstrap')){try{await store.bootstrap(config.devices.map(d=>d.device_id));}finally{await pool.end();}return;}
   await store.assertPowerProfiles();
   await store.health();
-  const {publicApp,privateApp}=createServers(store,config);
+  const {publicApp,privateApp}=createServers(store,{...config,reportUnexpected:createErrorReporter(config.error_reporting)});
   await publicApp.listen(config.public);await privateApp.listen(config.private);
   process.stdout.write('Routebook listeners started\n');
   const close=async()=>{await Promise.all([publicApp.close(),privateApp.close()]);await pool.end();};

@@ -68,3 +68,23 @@ Existing deployment evidence stays private. Publishing this source does not depl
 change a tunnel, update credentials or certify an installed radio. Database restart tests
 use only an explicitly dedicated synthetic database/container. No destructive migration or
 automatic rollback system is included.
+
+## Optional backend error reporting
+
+Source publication does not provision SentryBox or deploy Routebook. Qualify an
+exact build in isolation before enabling the [five reporting fields](../README.md#backend-error-reporting)
+in the existing mode-0600 backend configuration. Use the SentryBox operator's
+existing-instance onboarding procedure and a separate backend-only key per
+environment. Do not reuse a device token, another application's key or a private
+operator hostname. Do not add a browser origin, forwarding or a webhook.
+Any ingest-boundary changes require separate authorization.
+
+Record the existing compatible backend image and configuration before changing
+either. Do not re-pair the radio or change the UI, data, or routes to enable
+reporting. Verify private health and existing read behavior without requesting or
+printing a real event, payload or location, and do not induce production faults.
+To disable reporting, remove the optional section and restart only the backend.
+If rolling back to a build that predates the section, restore its matching
+configuration and backend image together. Verify normal health before asking
+the operator to revoke only the affected key. Never restore an old GPS database
+to reverse an application configuration change.
