@@ -107,3 +107,18 @@ are publication inputs. Keep contract/fixtures reproducible in routebook/contrac
 all runtime credentials outside Git. One main commit identifies the combined test build.
 Run scripts/check-routebook.sh plus routebook npm build/test and existing Android checks.
 Do not replace the deployed server or pair a radio merely by publishing code.
+
+## Chat naming
+
+In Codex only, on the first user request of a new project chat, use the available
+`set_thread_title` tool for the current thread. Start with the literal prefix
+`[DUDU]` followed by a space and a Polish title in the form `Kontekst • Temat`.
+Keep proper names and technical terms. Omit redundant context and its separator.
+Aim for 30–50 characters including the prefix, at most 65. Use dates only when
+they distinguish events. Avoid sensitive details, generic commands, emoji,
+statuses and model names.
+
+Never rename resumed chats or override a user title. Skip if unsure the chat
+is new or if the tool is unavailable. If the topic becomes clear later during
+the first request, refine your own provisional title once only if unchanged.
+Otherwise keep the title stable. Naming failures must not block the task.
