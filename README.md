@@ -2,9 +2,10 @@
 
 **Your gate. Your cleaning routines. Your destinations. One touch.**
 
-A small Android app for a DUDU7 head unit. It opens a gate by asking the Bluetooth-paired
-**phone** to make a short call, and sends existing **Full Cleaning** and **Full Mop** routines to Roborock.
-Private, locally configured route detection connects those actions to leaving and returning home.
+A small Android app for a DUDU7 head unit. It uses the Bluetooth-paired **phone** to place a
+short gate call and sends existing **Full Cleaning** and **Full Mop** routines to Roborock.
+Private, locally configured route detection triggers gate calls on departure and return.
+Automatic cleaning follows a successful automatic departure call. Full Mop is manual only.
 After a successful automatic departure call, or sustained driving elsewhere, it starts
 Yanosik, then opens Spotify and requests local music playback.
 Ready actions have an explicit order: **gate → cleaning → Yanosik → Spotify**.
@@ -14,8 +15,13 @@ call or fresh evidence that the gate area no longer applies. No fixed delay bypa
 Spotify stays on screen; there is no additional desktop request. A manual Maps choice suppresses
 pending media startup so it cannot cover the chosen navigation.
 
-**Stable `1.5.1` (code 38).** **Test internetu** measures HTTP latency, download and
-upload through the radio's default network and displays its transport. The translucent
+**Source release `1.5.1` (code 38).** No public APK. The owner reported that the code 37
+preview worked on DUDU7. Emulator checks for code 38 included an in-place upgrade from code 37.
+Physical installation, street-card readability and touch, and natural first-fix departures
+still need separate code 38 checks on the radio. [Verification ledger](docs/VERIFICATION.md#stable-151--code-38).
+
+**Test internetu** measures HTTP latency, download and upload through the radio's default
+network and displays its transport. The translucent
 **Gdzie jestem** card fits up to two street rows at 18.75 sp. When the second row
 overflows, it scrolls while the first stays fixed. Tap the address to see the whole street.
 
