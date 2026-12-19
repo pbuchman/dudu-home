@@ -40,7 +40,11 @@ public final class HomeActions {
     public static void setSchedulingListener(Runnable listener) { schedulingListener = listener; }
     public static void clearSchedulingListener(Runnable listener) { if (schedulingListener == listener) schedulingListener = null; }
     public static void schedulingChanged() {
-        handler.post(() -> { if (schedulingListener != null) schedulingListener.run(); });
+        handler.post(() -> {
+            if (schedulingListener != null) schedulingListener.run();
+            MainActivity activity = visible.get();
+            if (activity != null) activity.onActionAvailabilityChanged();
+        });
     }
     public record Request(HomeAction action, long attempt) { }
     private static boolean busy;

@@ -36,16 +36,18 @@ public final class MainActivity extends Activity {
     public static final long SUCCESS_DISPLAY_MS = 5000L;
     private static final long INFORMATION_DISPLAY_MS = 2500L;
 
+    private static final String TRIP_OPEN_PROCESS = java.util.UUID.randomUUID().toString();
     private boolean openTripPending;
+    private Intent lastTripIntent;
     private final android.os.Handler tripHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable openTripWhenReady = new Runnable() { public void run() {
-        if (!openTripPending || isFinishing() || isDestroyed()) return;
-        if (resumed && configurationSaved && !PrivateImport.pending(MainActivity.this)
-                && HomeActions.allowsExternalLaunch() && menuContent.getVisibility() == View.VISIBLE) {
+    private final Runnable openTripWhenReady = () -> {
+        if (!openTripPending || !this.resumed || isFinishing() || isDestroyed()) return;
+        if (this.configurationSaved && !PrivateImport.pending(this)
+                && HomeActions.allowsExternalLaunch() && this.menuContent.getVisibility() == View.VISIBLE) {
             openTripPending = false;
-            startActivity(new Intent(MainActivity.this, TripActivity.class));
-        } else tripHandler.postDelayed(this, 250);
-    }};
+            startActivity(new Intent(this, TripActivity.class));
+        }
+    };
     private NavigationPanel navigation;
     private ProgressBar progress;
     private ImageView statusIcon;
@@ -173,10 +175,30 @@ public final class MainActivity extends Activity {
         if (!configurationSaved && requested != null)
             ProgressBus.update(this, requested.attempt(), Phase.SKIPPED, Reason.BUSY_OR_MAINTENANCE);
         HomeMonitorService.ensureStarted(this);
-        if (TripPresentation.OPEN.equals(getIntent().getAction())) requestTrip();
+        restoreTripRequest(savedInstanceState);
     }
 
-    private void requestTrip() { openTripPending = true; tripHandler.removeCallbacks(openTripWhenReady); tripHandler.post(openTripWhenReady); }
+    private void restoreTripRequest(Bundle savedInstanceState) {
+        if (savedInstanceState == null) {
+            if (TripPresentation.OPEN.equals(getIntent().getAction())) acceptTripIntent(getIntent());
+        } else {
+            // Framework recreation can retain an earlier Intent. Only a pending request
+            // saved by this process is new work for the reconstructed Activity.
+            if (TripPresentation.OPEN.equals(getIntent().getAction())) lastTripIntent = getIntent();
+            openTripPending = TRIP_OPEN_PROCESS.equals(savedInstanceState.getString("trip_open_process"));
+        }
+    }
+    private void acceptTripIntent(Intent intent) {
+        if (intent == lastTripIntent) return;
+        lastTripIntent = intent;
+        requestTrip();
+    }
+    private void requestTrip() { openTripPending = true; onActionAvailabilityChanged(); }
+    /** A main-thread availability change, not an action start or a polling clock. */
+    public void onActionAvailabilityChanged() {
+        tripHandler.removeCallbacks(openTripWhenReady);
+        if (resumed && openTripPending) tripHandler.post(openTripWhenReady);
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -184,7 +206,7 @@ public final class MainActivity extends Activity {
         setIntent(intent);
         HomeActions.Request requested = HomeActions.consumeRequest(this, intent);
         if (requested != null) automaticAction(requested.action(), requested.attempt());
-        else if (TripPresentation.OPEN.equals(intent.getAction())) requestTrip();
+        else if (TripPresentation.OPEN.equals(intent.getAction())) acceptTripIntent(intent);
         else if (Intent.ACTION_MAIN.equals(intent.getAction())) {
             returnToMenu = true;
             if (!HomeActions.busy()) showMenu();
@@ -204,6 +226,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (navigation != null) navigation.saveState(state);
+        if (openTripPending && !isFinishing()) state.putString("trip_open_process", TRIP_OPEN_PROCESS);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
@@ -250,6 +273,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        tripHandler.removeCallbacks(openTripWhenReady);
         if (navigation != null) navigation.paused();
         HomeActions.hidden(this);
         ProgressBus.presentationChanged();
@@ -337,7 +361,11 @@ public final class MainActivity extends Activity {
     private void handleBack() {
         if (actionRunning) ProgressBus.cancelAttempt(ProgressBus.token(actionAttempt));
         else if (menuContent.getVisibility() != View.VISIBLE) showMenu();
-        else finishAndRemoveTask();
+        else {
+            openTripPending = false;
+            tripHandler.removeCallbacks(openTripWhenReady);
+            finishAndRemoveTask();
+        }
     }
 
     @Override

@@ -33,6 +33,11 @@ public final class SafetyChecks extends Instrumentation {
         try {
             require(Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"),
                     "Emulator only: refusing to touch physical device settings");
+            if ("true".equals(arguments.getString("passiveWindow"))) {
+                com.pbuchman.duduhome.ui.PassiveWindowChecks.run(this);
+                result.putString("result", "PASS: focused import and passive trip controls on a compact window; no external actions");
+                finish(Activity.RESULT_OK, result); return;
+            }
             if ("true".equals(arguments.getString("tripMarquee"))) {
                 boolean moving = TripMarqueeChecks.run(this, arguments);
                 result.putString("result", moving
@@ -144,6 +149,7 @@ public final class SafetyChecks extends Instrumentation {
             CancellationUiChecks.run(this);
             com.pbuchman.duduhome.trip.TripChecks.run(this);
             TripUiChecks.run(this);
+            com.pbuchman.duduhome.ui.TripOpenLifecycleChecks.run(this);
             store.reserveDial();
             result.putString("result", "PASS: gate safety, Roborock, navigation, progress overlay/menu, no-focus/bounded-touch, compact street rows, cancellation, stale generation, token expiry without dial, bounded diagnostics; no real robot or DUDU IPC");
             finish(Activity.RESULT_OK, result);

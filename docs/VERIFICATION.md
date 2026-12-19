@@ -1,5 +1,15 @@
 # Verification ledger
 
+## Passive UI recreation checks (source maintenance)
+
+The offline emulator checks cover interrupted import, stale document results, one passive
+open after Activity recreation, forms and pause, normal Back and a new process. A dedicated
+compact-window check covers the actual import picker entry and the passive trip exit at
+800 × 480 with 2.0 font scale. The broad window suite passed both 1.0/1.6 cases and the
+standard-width 2.0 case. On both the prior source and the lifecycle change, the old media
+access dialog clips its Close control at 800 × 480 with 2.0 scale; the focused check does
+not replace that result or change that unrelated dialog. No physical radio is involved.
+
 ## Departure queue contract checks (source maintenance)
 
 Host fixtures check the inclusive queue-expiry boundary, including the last millisecond

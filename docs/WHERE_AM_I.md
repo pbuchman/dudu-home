@@ -61,8 +61,11 @@ opportunities, or launches Maps. A session pause/reset does not stop the shared 
 The separate TripActivity is passive: unlike the existing manual menu it does not register
 as protected manual UI. Gate/cleaning can cover it and media startup can proceed. The
 location overlay is hidden while automation presentation, protected UI or execution owns
-the screen. A notification tap routes through MainActivity and waits for a safe menu state
-before opening the trip. Merely changing a name never launches an Activity.
+the screen. A notification tap routes through MainActivity and waits for a safe, resumed menu
+before opening the trip exactly once. It checks again on resume and when availability changes,
+not while paused. Screen recreation can restore a pending request only within the same process.
+Closing the screen or losing the process does not replay the old request; a new notification tap
+remains a new choice. Merely changing a name never launches an Activity.
 
 The location overlay is at most 286 dp wide, bounded by the available window width minus 32 dp,
 with 16 dp margins inside current system bars/cutout bounds. Its height wraps its content up
