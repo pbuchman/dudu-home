@@ -34,15 +34,24 @@ final class NavigationPanel {
     private final java.util.function.BooleanSupplier allowed;
     private final ConnectivityManager connectivity;
     private final Handler main;
+    private final java.util.concurrent.Executor documents;
+    private final java.util.function.IntConsumer importFeedback;
     private ConnectivityManager.NetworkCallback networkCallback;
-    private boolean picking, reading, launching;
+    private boolean picking, reading, launching, interruptedImport, destroyed;
     private Dialog selector;
     private int selectedSlot = -1, restoreSlot = -1;
     NavigationPanel(Activity activity, java.util.function.BooleanSupplier allowed, Bundle saved) {
         this(activity, allowed, saved, new MapsLauncher(activity));
     }
     NavigationPanel(Activity activity, java.util.function.BooleanSupplier allowed, Bundle saved, MapsLauncher maps) {
+        this(activity, allowed, saved, maps,
+                task -> new Thread(task, "navigation-document").start(),
+                text -> Toast.makeText(activity, text, Toast.LENGTH_LONG).show());
+    }
+    NavigationPanel(Activity activity, java.util.function.BooleanSupplier allowed, Bundle saved, MapsLauncher maps,
+            java.util.concurrent.Executor documents, java.util.function.IntConsumer importFeedback) {
         this.activity = activity; this.allowed = allowed; this.maps = maps;
+        this.documents = documents; this.importFeedback = importFeedback;
         connectivity = activity.getSystemService(ConnectivityManager.class);
         main = new Handler(activity.getMainLooper());
         // The current UI copy is Polish even when the head unit uses another system language.
@@ -50,19 +59,26 @@ final class NavigationPanel {
         language.setLocale(java.util.Locale.forLanguageTag("pl"));
         polishResources = activity.createConfigurationContext(language).getResources();
         picking = saved != null && saved.getBoolean("navigation_picker");
+        interruptedImport = saved != null && saved.getBoolean("navigation_import_interrupted");
         restoreSlot = saved == null ? -1 : saved.getInt("navigation_selector", -1);
     }
     boolean busy() { return picking || reading || selector != null; }
     void saveState(Bundle state) {
         state.putBoolean("navigation_picker", picking);
         state.putInt("navigation_selector", selectedSlot);
+        state.putBoolean("navigation_import_interrupted", reading || interruptedImport);
     }
     void destroy() {
+        destroyed = true;
         paused();
         if (selector != null) selector.dismiss();
     }
     void resumed() {
         launching = false;
+        if (interruptedImport) {
+            interruptedImport = false;
+            importFeedback.accept(R.string.navigation_import_interrupted);
+        }
         if (connectivity != null && networkCallback == null) {
             ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network network) { changed(); }
@@ -427,7 +443,7 @@ final class NavigationPanel {
         reading = true; toast(R.string.navigation_loading); HomeActions.schedulingChanged();
         android.net.Uri uri = data.getData();
         // Read on a worker. No persistent URI grant, permission to broad storage, or URI logging.
-        new Thread(() -> {
+        documents.execute(() -> {
             NavigationConfig parsed = null;
             try (InputStream input = activity.getContentResolver().openInputStream(uri)) {
                 parsed = NavigationStore.readDocument(input);
@@ -435,7 +451,7 @@ final class NavigationPanel {
             NavigationConfig document = parsed;
             activity.runOnUiThread(() -> {
                 reading = false;
-                if (activity.isDestroyed() || activity.isFinishing()) return;
+                if (destroyed || activity.isDestroyed() || activity.isFinishing()) return;
                 try {
                     if (document == null || !allowed.getAsBoolean()) throw new java.io.IOException();
                     new NavigationStore(activity).save(document);
@@ -443,7 +459,7 @@ final class NavigationPanel {
                 } catch (Exception ignored) { toast(R.string.navigation_import_failed); }
                 HomeActions.schedulingChanged();
             });
-        }, "navigation-document").start();
+        });
         return true;
     }
     private int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }

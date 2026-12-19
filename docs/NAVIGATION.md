@@ -132,8 +132,12 @@ Choose **Ustawienia > Wczytaj miejsca z pliku**, then select the JSON using Andr
 document picker. Dudu Home reads only that selected document, validates it off the UI thread
 and saves an atomic private copy in `no_backup/navigation.json`. It does not retain a document
 permission or watch the original file. Editing the source file requires importing again.
-Cancel, invalid input or a failed write leaves the previous destinations intact. Import never
-starts navigation, calls the gate, cleans, resets the daily quota or rearms media automation.
+Cancel, invalid input or a failed write leaves the previous destinations intact. If Android
+recreates the screen during a read, it shows one interruption notice and asks for a fresh
+file choice. Only an interruption flag is saved, never a document URI or its contents.
+A late result from the closed screen cannot replace the previous or newly selected list.
+Import never starts navigation, calls the gate, cleans, resets the daily quota or rearms
+media automation.
 
 An installation may also supply `--navigation "$PRIVATE_DIR/navigation.json"` to
 `scripts/configure-device.py`; see [OPERATIONS.md](OPERATIONS.md). Omitting the option preserves
