@@ -7,6 +7,8 @@ import android.view.View;
 import android.widget.TextView;
 import com.pbuchman.duduhome.automation.*;
 import com.pbuchman.duduhome.roborock.RoborockClient;
+import com.pbuchman.duduhome.roborock.RoutineExecution;
+import com.pbuchman.duduhome.roborock.RoutineOutcome;
 import com.pbuchman.duduhome.ui.MainActivity;
 import static com.pbuchman.duduhome.automation.DetectionProgress.*;
 
@@ -40,7 +42,7 @@ final class AutomaticCleaningUiChecks {
             check(((TextView)screen.findViewById(R.id.status_description)).getText().toString().equals("Dzisiejsza próba sprzątania została już wykorzystana"),"used quota exact automatic text");
             SystemClock.sleep(2700); i.waitForIdleSync();
             check(screen.findViewById(R.id.menu_content).isShown(),"used quota does not leave persistent automatic UI");
-            var render=MainActivity.class.getDeclaredMethod("renderCleaningResult",RoborockClient.Result.class);render.setAccessible(true);
+            var render=MainActivity.class.getDeclaredMethod("renderCleaningResult",RoutineOutcome.class);render.setAccessible(true);
             var selected=MainActivity.class.getDeclaredField("actionAttempt");selected.setAccessible(true);
             for(var result:new RoborockClient.Result[]{RoborockClient.Result.AUTH_REJECTED,RoborockClient.Result.NETWORK_UNKNOWN,RoborockClient.Result.SERVER_ERROR}) {
                 i.runOnMainSync(() -> {
@@ -48,7 +50,9 @@ final class AutomaticCleaningUiChecks {
                         attempt[0]=ProgressBus.request(context,Kind.CLEANING);
                         ProgressBus.reserveWith(attempt[0],() -> true,ProgressBus.ReservationPolicy.SEND_ONLY);
                         check(ProgressBus.claimSend(context,attempt[0]),"fake sent result admission; no transport");
-                        selected.setLong(screen,attempt[0]); render.invoke(screen,result);
+                        selected.setLong(screen,attempt[0]);
+                        render.invoke(screen,new RoutineOutcome(attempt[0],RoutineExecution.Mode.AUTO_DEPARTURE,result,
+                                result==RoborockClient.Result.NETWORK_UNKNOWN?Phase.UNKNOWN:Phase.ERROR,Reason.NONE,true));
                     } catch(ReflectiveOperationException failure) { throw new AssertionError(failure); }
                 });
                 check(!screen.findViewById(R.id.roborock_setup_content).isShown() && screen.findViewById(R.id.error_actions).getVisibility()==View.GONE
