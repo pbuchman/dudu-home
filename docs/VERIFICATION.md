@@ -1,5 +1,13 @@
 # Verification ledger
 
+## Routine execution boundary checks (source maintenance)
+
+The synthetic HTTPS transport checks an unsent rollover/expiry, an admitted unknown result,
+manual and automatic presentation, timeout, cancellation, a detached screen and the order
+of presentation versus real worker cleanup. One recorded outcome does not change when an
+admission signal changes before the main thread presents it. No test sends a robot command.
+Existing day-marker, travel and gate safety fixtures remain separate.
+
 ## Passive UI recreation checks (source maintenance)
 
 The offline emulator checks cover interrupted import, stale document results, one passive

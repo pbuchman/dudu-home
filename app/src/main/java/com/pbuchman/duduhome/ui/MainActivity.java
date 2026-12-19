@@ -14,6 +14,8 @@ import com.pbuchman.duduhome.gate.GateNumberStore;
 import com.pbuchman.duduhome.location.HomeConfiguration;
 import com.pbuchman.duduhome.location.HomeMonitorService;
 import com.pbuchman.duduhome.roborock.RoborockClient;
+import com.pbuchman.duduhome.roborock.RoutineExecution;
+import com.pbuchman.duduhome.roborock.RoutineOutcome;
 import com.pbuchman.duduhome.roborock.RoborockCredentials;
 import com.pbuchman.duduhome.roborock.RoborockStore;
 
@@ -70,6 +72,7 @@ public final class MainActivity extends Activity {
     private boolean configurationSaved = true;
     private HomeAction currentAction = HomeAction.GATE;
     private boolean gateLease;
+    private RoutineExecution routineExecution;
     private Button cancelAttempt;
     private long actionAttempt;
     private View roborockSetup;
@@ -167,7 +170,7 @@ public final class MainActivity extends Activity {
         gateNumber = configurationSaved ? gateNumberStore.read() : null;
         HomeActions.Request requested = HomeActions.consumeRequest(this, getIntent());
         if (requested != null && configurationSaved) {
-            currentAction = requested.action(); actionAttempt = requested.attempt(); returnToMenu = false; startSelected();
+            currentAction = requested.action(); actionAttempt = requested.attempt(); returnToMenu = false; startSelected(true);
         } else if (gateNumber == null) {
             showNumberSetup();
         } else showMenu();
@@ -306,12 +309,12 @@ public final class MainActivity extends Activity {
         returnToMenu = resumed && menuContent.getVisibility() == View.VISIBLE;
         currentAction = action;
         actionAttempt = attempt;
-        startSelected();
+        startSelected(true);
     }
 
     private void manualAction(HomeAction action) {
         returnToMenu = true; currentAction = action;
-        actionAttempt = ProgressBus.requestManual(this, ProgressBus.kind(action)); startSelected();
+        actionAttempt = ProgressBus.requestManual(this, ProgressBus.kind(action)); startSelected(false);
     }
     public android.view.ViewGroup progressHost() {
         return resumed && menuContent.getVisibility() == View.VISIBLE && getWindow().getDecorView().hasWindowFocus()
@@ -323,7 +326,10 @@ public final class MainActivity extends Activity {
         HomeActions.schedulingChanged();
     }
 
-    private void startSelected() { if (currentAction != HomeAction.GATE) startCleaning(); else startAttempt(); }
+    private void startSelected(boolean automatic) {
+        if (currentAction == HomeAction.GATE) startAttempt();
+        else startCleaning(automatic);
+    }
 
     private void showMenu() {
         actionAttempt = 0;
@@ -345,6 +351,7 @@ public final class MainActivity extends Activity {
     }
 
     private void finishAction() {
+        detachRoutinePresentation();
         if (coordinator != null) ProgressBus.update(this, actionAttempt, Phase.UNKNOWN, Reason.NONE);
         ++uiGeneration;
         statusIcon.removeCallbacks(finishAfterSuccess);
@@ -370,6 +377,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        detachRoutinePresentation();
         tripHandler.removeCallbacksAndMessages(null);
         if (navigation != null) navigation.destroy();
         statusIcon.removeCallbacks(finishAfterSuccess);
@@ -716,17 +724,25 @@ public final class MainActivity extends Activity {
         roborockMessage.setText(rejected ? R.string.roborock_setup_rejected : R.string.roborock_setup_description);
     }
 
-    private void startCleaning() {
+    private void detachRoutinePresentation() {
+        if (routineExecution != null) {
+            routineExecution.detachPresentation();
+            routineExecution = null;
+        }
+    }
+
+    private void startCleaning(boolean automaticDelivery) {
         if (actionAttempt == 0) actionAttempt = ProgressBus.requestManual(this, ProgressBus.kind(currentAction));
         if (busyNotice()) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
-        boolean automatic = currentAction == HomeAction.CLEANING && ProgressBus.sendOnly(actionAttempt);
-        if (automatic && !ProgressBus.admissionOpen(actionAttempt)) {
+        boolean automatic = automaticDelivery && currentAction == HomeAction.CLEANING;
+        if (automatic && (!ProgressBus.sendOnly(actionAttempt) || !ProgressBus.admissionOpen(actionAttempt))) {
             automaticCleaningInformation(Reason.EXPIRED, R.string.progress_expired); return;
         }
         if (automatic && !DailyCleaning.available(this, DailyCleaning.day())) {
             automaticCleaningInformation(Reason.DAILY_LIMIT, R.string.automatic_cleaning_used); return;
         }
-        RoborockStore store = new RoborockStore(this);
+        final Context application = getApplicationContext();
+        RoborockStore store = new RoborockStore(application);
         RoborockCredentials credentials = store.read();
         if (credentials == null) {
             if (automatic) automaticCleaningInformation(Reason.NO_CONFIG, R.string.progress_no_config);
@@ -742,8 +758,8 @@ public final class MainActivity extends Activity {
         RoborockCredentials selected = credentials.forAction(currentAction);
         if (!HomeActions.begin(actionAttempt,currentAction)) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
         final long attempt = actionAttempt;
-        final HomeAction executing = currentAction;
-        final Context application = getApplicationContext();
+        RoutineExecution.Mode mode = automatic ? RoutineExecution.Mode.AUTO_DEPARTURE
+                : currentAction == HomeAction.MOP ? RoutineExecution.Mode.MANUAL_MOP : RoutineExecution.Mode.MANUAL_CLEANING;
         ProgressBus.update(this, attempt, Phase.ACCEPTED, Reason.NONE);
         actionRunning = true;
         int generation = ++uiGeneration;
@@ -752,47 +768,17 @@ public final class MainActivity extends Activity {
         callStatusContent.setVisibility(View.VISIBLE); resetUi();
         statusTitle.setText(currentAction == HomeAction.MOP ? R.string.mop_starting : R.string.cleaning_starting);
         statusDescription.setText(R.string.cleaning_description);
-        RoborockClient client = new RoborockClient();
-        java.util.concurrent.atomic.AtomicBoolean delivered = new java.util.concurrent.atomic.AtomicBoolean();
-        java.util.concurrent.atomic.AtomicBoolean transportFinished = new java.util.concurrent.atomic.AtomicBoolean();
-        java.util.concurrent.ScheduledExecutorService timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
-        java.util.function.Consumer<RoborockClient.Result> complete = result -> {
-            if (ProgressBus.cancelled(attempt) || !delivered.compareAndSet(false, true)) return;
-            boolean unsentAutomatic = automatic && !ProgressBus.sent(attempt);
-            Reason reason = !unsentAutomatic ? Reason.NONE : !ProgressBus.admissionOpen(attempt) ? Reason.EXPIRED
-                    : !DailyCleaning.available(application, DailyCleaning.day()) ? Reason.DAILY_LIMIT : Reason.DAILY_LIMIT_OR_STORAGE;
-            ProgressBus.update(application, attempt, unsentAutomatic ? Phase.SKIPPED
-                    : result == RoborockClient.Result.ACCEPTED ? Phase.SUCCEEDED
-                    : result == RoborockClient.Result.NETWORK_UNKNOWN ? Phase.UNKNOWN : Phase.ERROR, reason);
-            com.pbuchman.duduhome.diagnostics.Diagnostics.recordAttempt(application, attempt, executing.name() + "_RESULT_" + result.name());
-            runOnUiThread(() -> {
-                if (generation != uiGeneration || isFinishing() || isDestroyed()) return;
-                renderCleaningResult(result);
-            });
-        };
-        ProgressBus.onCancel(attempt, () -> {
-            delivered.set(true);
-            showCancelling(attempt);
-            timer.shutdownNow();
-            client.cancelTransport();
-            if (transportFinished.get()) { showCancelled(attempt); return false; }
-            return true;
-        });
-        timer.schedule(() -> { complete.accept(RoborockClient.Result.NETWORK_UNKNOWN); client.cancelTransport(); }, 20, java.util.concurrent.TimeUnit.SECONDS);
-        new Thread(() -> {
-            try {
-                ProgressBus.update(application, attempt, Phase.STARTED, Reason.NONE);
-                RoborockClient.Result result = client.execute(selected, () -> ProgressBus.claimSend(application, attempt));
-                if (result == RoborockClient.Result.AUTH_REJECTED) store.reject(credentials);
-                complete.accept(result);
-            } finally {
-                transportFinished.set(true);
-                timer.shutdownNow(); HomeActions.end();
-                if (ProgressBus.cancelled(attempt)) runOnUiThread(() -> {
-                    ProgressBus.finishCancellation(attempt); showCancelled(attempt);
-                });
+        detachRoutinePresentation();
+        routineExecution = new RoutineExecution(application, mode, attempt, selected,
+                () -> ProgressBus.claimSend(application, attempt), () -> store.reject(credentials), HomeActions::end);
+        routineExecution.start(new RoutineExecution.Presentation() {
+            private boolean current() { return generation == uiGeneration && !isFinishing() && !isDestroyed(); }
+            @Override public void result(RoutineOutcome outcome) {
+                if (current()) renderCleaningResult(outcome);
             }
-        }, "RoborockRoutine").start();
+            @Override public void cancelling() { if (current()) showCancelling(attempt); }
+            @Override public void cancelled() { if (current()) showCancelled(attempt); }
+        });
     }
 
     private void automaticCleaningInformation(Reason reason, int message) {
@@ -804,31 +790,35 @@ public final class MainActivity extends Activity {
         menuContent.setVisibility(View.GONE); roborockSetup.setVisibility(View.GONE);
         showInformation(R.string.full_cleaning, getString(message), R.drawable.ic_error, R.string.error_icon_description);
     }
-    private void renderCleaningResult(RoborockClient.Result result) {
+    private void renderCleaningResult(RoutineOutcome outcome) {
+        RoborockClient.Result result = outcome.result();
+        boolean mop = outcome.mode() == RoutineExecution.Mode.MANUAL_MOP;
         cancelAttempt.setVisibility(View.GONE);
         updateActionIllustration();
         actionRunning = false;
-        boolean automatic = currentAction == HomeAction.CLEANING && ProgressBus.sendOnly(actionAttempt);
+        boolean automatic = outcome.mode().automatic();
         if (automatic && result != RoborockClient.Result.ACCEPTED) {
-            int message = !ProgressBus.sent(actionAttempt)
-                    ? !ProgressBus.admissionOpen(actionAttempt) ? R.string.progress_expired
-                    : !DailyCleaning.available(this, DailyCleaning.day()) ? R.string.automatic_cleaning_used
-                    : R.string.progress_cleaning_blocked
-                    : result == RoborockClient.Result.NETWORK_UNKNOWN ? R.string.cleaning_unknown : R.string.cleaning_error;
+            int message = outcome.admitted()
+                    ? result == RoborockClient.Result.NETWORK_UNKNOWN ? R.string.cleaning_unknown : R.string.cleaning_error
+                    : switch (outcome.reason()) {
+                        case EXPIRED -> R.string.progress_expired;
+                        case DAILY_LIMIT -> R.string.automatic_cleaning_used;
+                        default -> R.string.progress_cleaning_blocked;
+                    };
             renderAutomaticCleaningInformation(message); return;
         }
         if (result == RoborockClient.Result.AUTH_REJECTED) { showRoborockSetup(true); return; }
         menuContent.setVisibility(View.GONE); numberSetupContent.setVisibility(View.GONE); roborockSetup.setVisibility(View.GONE);
         callStatusContent.setVisibility(View.VISIBLE);
         if (result == RoborockClient.Result.ACCEPTED) {
-            statusTitle.setText(currentAction == HomeAction.MOP ? R.string.mop_accepted
+            statusTitle.setText(mop ? R.string.mop_accepted
                     : automatic ? R.string.automatic_cleaning_accepted : R.string.cleaning_accepted);
             statusDescription.setText(R.string.cleaning_accepted_description);
             showSuccessAnimation();
         } else {
             progress.setVisibility(View.GONE); statusIcon.setImageResource(R.drawable.ic_error);
             statusIcon.setVisibility(View.VISIBLE);
-            statusTitle.setText(currentAction == HomeAction.MOP ? R.string.mop_failed_title : R.string.cleaning_failed_title);
+            statusTitle.setText(mop ? R.string.mop_failed_title : R.string.cleaning_failed_title);
             statusDescription.setText(result == RoborockClient.Result.NETWORK_UNKNOWN ? R.string.cleaning_unknown : R.string.cleaning_error);
             errorActions.setVisibility(View.VISIBLE);
         }

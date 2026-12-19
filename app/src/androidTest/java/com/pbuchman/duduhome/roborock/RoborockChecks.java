@@ -96,6 +96,7 @@ public final class RoborockChecks {
         require(new RoborockClient(url -> { FakeConnection f = new FakeConnection(url); f.body = "x".repeat(17000); return f; }).execute(credentials)
                 == RoborockClient.Result.PROTOCOL_ERROR, "response size bound");
         automaticQuotaBoundary(i,c,credentials);
+        routineExecutionBoundary(i,c,credentials);
         RoborockStore store = new RoborockStore(c);
         require(store.save(FIXTURE), "encrypted save");
         require(new RoborockStore(c).read().serialized().equals(credentials.serialized()), "decrypt after store recreation");
@@ -142,7 +143,7 @@ public final class RoborockChecks {
         });
         require(screen.findViewById(R.id.cancel_number_button).isShown(), "number form can return to independent cleaning tile");
         i.runOnMainSync(() -> screen.findViewById(R.id.cancel_number_button).performClick());
-        java.lang.reflect.Method render = MainActivity.class.getDeclaredMethod("renderCleaningResult", RoborockClient.Result.class);
+        java.lang.reflect.Method render = MainActivity.class.getDeclaredMethod("renderCleaningResult", RoutineOutcome.class);
         render.setAccessible(true);
         i.runOnMainSync(() -> invoke(render, screen, RoborockClient.Result.NETWORK_UNKNOWN));
         require(screen.findViewById(R.id.error_actions).getVisibility() == View.VISIBLE, "unknown result remains actionable");
@@ -273,6 +274,109 @@ public final class RoborockChecks {
             require(restore.commit(),"send-boundary fixture quota cleanup");
         }
     }
+    private static void routineExecutionBoundary(Instrumentation i, Context c, RoborockCredentials credentials) throws Exception {
+        final long fixtureDay = 100;
+        var daily = c.getSharedPreferences("daily_cleaning", 0);
+        boolean had = daily.contains("last_attempt_day"); long previous = daily.getLong("last_attempt_day", Long.MIN_VALUE);
+        try {
+            for (String scenario : new String[]{"before-send", "unknown", "timeout", "detach-after-send", "cancel-after-send", "success-result-first", "cleanup-first"}) {
+                require(daily.edit().clear().commit(), "isolate routine outcome case " + scenario);
+                long id = automaticAttempt(i, c, () -> DailyCleaning.reserveAtSend(c, fixtureDay, () -> fixtureDay));
+                var eligible = new java.util.concurrent.atomic.AtomicBoolean(!scenario.equals("before-send"));
+                ProgressBus.allowSendWith(id, eligible::get);
+                boolean blocked = scenario.equals("timeout") || scenario.equals("detach-after-send") || scenario.equals("cancel-after-send");
+                var launched = new java.util.concurrent.CountDownLatch(1);
+                var allowResponse = new java.util.concurrent.CountDownLatch(blocked ? 1 : 0);
+                var release = new java.util.concurrent.atomic.AtomicInteger();
+                var cleaned = new java.util.concurrent.CountDownLatch(1);
+                var allowCleanup = new java.util.concurrent.CountDownLatch(scenario.equals("success-result-first") ? 1 : 0);
+                var timerMillis = new java.util.concurrent.atomic.AtomicLong();
+                var published = new java.util.concurrent.CopyOnWriteArrayList<RoutineOutcome>();
+                FakeConnection[] opened = {null};
+                RoborockClient client = new RoborockClient(url -> {
+                    var fake = new FakeConnection(url); opened[0] = fake;
+                    fake.failResponse = scenario.equals("unknown");
+                    fake.beforeResponse = () -> {
+                        launched.countDown();
+                        try { require(allowResponse.await(5, java.util.concurrent.TimeUnit.SECONDS), "synthetic response released"); }
+                        catch (InterruptedException stopped) { Thread.currentThread().interrupt(); throw new AssertionError(stopped); }
+                    };
+                    return fake;
+                });
+                var timer = new java.util.concurrent.ScheduledThreadPoolExecutor(1) {
+                    @Override public java.util.concurrent.ScheduledFuture<?> schedule(Runnable task, long delay, java.util.concurrent.TimeUnit unit) {
+                        timerMillis.set(unit.toMillis(delay));
+                        return super.schedule(task, delay, unit);
+                    }
+                };
+                var worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+                var execution = new RoutineExecution(c, RoutineExecution.Mode.AUTO_DEPARTURE, id, credentials, client,
+                        () -> ProgressBus.claimSend(c, id), () -> { throw new AssertionError("unexpected auth result"); },
+                        () -> {
+                            try { require(allowCleanup.await(5, java.util.concurrent.TimeUnit.SECONDS), "synthetic cleanup released"); }
+                            catch (InterruptedException stopped) { Thread.currentThread().interrupt(); throw new AssertionError(stopped); }
+                            release.incrementAndGet(); cleaned.countDown();
+                        }, worker, timer, () -> fixtureDay);
+                try {
+                    i.runOnMainSync(() -> {
+                        execution.start(new RoutineExecution.Presentation() {
+                            @Override public void result(RoutineOutcome outcome) { published.add(outcome); }
+                            @Override public void cancelling() { }
+                            @Override public void cancelled() { }
+                        });
+                        if (scenario.equals("cleanup-first") || scenario.equals("before-send")) {
+                            try { require(cleaned.await(5, java.util.concurrent.TimeUnit.SECONDS) && published.isEmpty(),
+                                    "worker can finish while main has not yet presented the result"); }
+                            catch (InterruptedException stopped) { Thread.currentThread().interrupt(); throw new AssertionError(stopped); }
+                            // Present a clock/admission change after outcome construction but before rendering.
+                            if (scenario.equals("before-send")) eligible.set(true);
+                        }
+                    });
+                    require(timerMillis.get() == 20000, "return the existing twenty-second result deadline");
+                    if (scenario.equals("success-result-first")) {
+                        long deadline = android.os.SystemClock.uptimeMillis() + 3000;
+                        while (published.isEmpty() && android.os.SystemClock.uptimeMillis() < deadline) i.waitForIdleSync();
+                        require(published.size() == 1 && published.get(0).phase() == Phase.SUCCEEDED && release.get() == 0,
+                                "accepted result can be presented while separate cleanup is still pending");
+                    }
+                    if (blocked) {
+                        require(launched.await(5, java.util.concurrent.TimeUnit.SECONDS), "worker reached response after an admitted send");
+                        if (scenario.equals("timeout")) execution.timeout();
+                        if (scenario.equals("detach-after-send")) execution.detachPresentation();
+                        if (scenario.equals("cancel-after-send")) i.runOnMainSync(() -> require(
+                                ProgressBus.cancelAttempt(ProgressBus.token(id)), "cancel the admitted worker only"));
+                        i.waitForIdleSync();
+                        require(release.get() == 0, "timeout/result/presentation/cancel never releases a running transport");
+                        if (scenario.equals("timeout")) require(published.size() == 1 && published.get(0).phase() == Phase.UNKNOWN,
+                                "timeout produces one unknown result while the resource is alive");
+                        else require(published.isEmpty(), "no result presented while detached or cancelled");
+                    }
+                } finally {
+                    allowResponse.countDown(); allowCleanup.countDown(); worker.shutdown();
+                    require(worker.awaitTermination(6, java.util.concurrent.TimeUnit.SECONDS), "synthetic worker finished");
+                    timer.shutdownNow();
+                }
+                i.waitForIdleSync();
+                require(release.get() == 1 && opened[0].disconnected, "one real worker cleanup releases its resource");
+                boolean sent = !scenario.equals("before-send");
+                require(opened[0].writes == (sent ? 1 : 0) && DailyCleaning.available(c,fixtureDay) != sent
+                        && !ProgressBus.claimSend(c,id), "one send and correct quota, no repeat: " + scenario);
+                switch (scenario) {
+                    case "before-send" -> require(published.size() == 1 && !published.get(0).admitted()
+                            && published.get(0).reason() == Reason.EXPIRED && published.get(0).phase() == Phase.SKIPPED,
+                            "unsent expiry uses one immutable visual reason");
+                    case "unknown", "timeout" -> require(published.size() == 1 && published.get(0).admitted()
+                            && published.get(0).phase() == Phase.UNKNOWN, "sent unknown is retained after late worker callback");
+                    case "success-result-first", "cleanup-first" -> require(published.size() == 1 && published.get(0).admitted()
+                            && published.get(0).phase() == Phase.SUCCEEDED, "accepted outcome is identical in either order");
+                    default -> require(published.isEmpty(), "detached or cancelled presentation is not replayed");
+                }
+            }
+        } finally {
+            var restore = daily.edit().clear(); if (had) restore.putLong("last_attempt_day", previous);
+            require(restore.commit(), "restore synthetic daily fixture state");
+        }
+    }
     private static final class FailedPreferences {
         final java.util.Map<String,Object> values=new java.util.HashMap<>(); boolean fail;
         final android.content.SharedPreferences prefs=(android.content.SharedPreferences)java.lang.reflect.Proxy.newProxyInstance(
@@ -295,16 +399,20 @@ public final class RoborockChecks {
         }
     }
     private static void invoke(java.lang.reflect.Method m, Activity a, RoborockClient.Result r) {
-        try { m.invoke(a, r); } catch (Exception e) { throw new AssertionError(e); }
+        try {
+            Phase phase = r==RoborockClient.Result.ACCEPTED ? Phase.SUCCEEDED
+                    : r==RoborockClient.Result.NETWORK_UNKNOWN ? Phase.UNKNOWN : Phase.ERROR;
+            m.invoke(a, new RoutineOutcome(0, RoutineExecution.Mode.MANUAL_CLEANING, r, phase, Reason.NONE, true));
+        } catch (Exception e) { throw new AssertionError(e); }
     }
     private static void require(boolean value, String label) { if (!value) throw new AssertionError(label); }
     private static final class FakeConnection extends HttpsURLConnection {
         int status = 200, writes; boolean disconnected,failResponse; Thread disconnectedBy;
-        Runnable beforeWrite=() -> { }; String body = "{\"success\":true}";
+        Runnable beforeWrite=() -> { }, beforeResponse=() -> { }; String body = "{\"success\":true}";
         FakeConnection(URL url) { super(url); }
         int fixed() { return fixedContentLength; }
         @Override public OutputStream getOutputStream() { beforeWrite.run(); writes++; return new ByteArrayOutputStream(); }
-        @Override public int getResponseCode() throws java.io.IOException { if(failResponse)throw new java.io.IOException("synthetic after-send failure"); return status; }
+        @Override public int getResponseCode() throws java.io.IOException { beforeResponse.run(); if(failResponse)throw new java.io.IOException("synthetic after-send failure"); return status; }
         @Override public InputStream getInputStream() { return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)); }
         @Override public InputStream getErrorStream() { return getInputStream(); }
         @Override public void disconnect() { disconnected = true; disconnectedBy = Thread.currentThread(); }

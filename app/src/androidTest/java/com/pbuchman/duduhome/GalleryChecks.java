@@ -78,10 +78,13 @@ final class GalleryChecks {
         i.runOnMainSync(()->invoke(a,"showError",new Class<?>[]{GateError.class},GateError.PHONE_NOT_CONNECTED));shot(i,"gate-error");
         menu(i,a);i.runOnMainSync(()->{a.findViewById(R.id.menu_content).setVisibility(View.GONE);invoke(a,"showCooldownAndFinish",new Class<?>[]{long.class},45000L);});shot(i,"gate-cooldown");
         for(HomeAction kind:new HomeAction[]{HomeAction.CLEANING,HomeAction.MOP}) {
-            menu(i,a);i.runOnMainSync(()->{field(a,"currentAction",kind);invoke(a,"renderCleaningResult",new Class<?>[]{RoborockClient.Result.class},RoborockClient.Result.ACCEPTED);});
+            menu(i,a);i.runOnMainSync(()->{field(a,"currentAction",kind);invoke(a,"renderCleaningResult",new Class<?>[]{RoutineOutcome.class},new RoutineOutcome(0,
+                    kind==HomeAction.MOP?RoutineExecution.Mode.MANUAL_MOP:RoutineExecution.Mode.MANUAL_CLEANING,
+                    RoborockClient.Result.ACCEPTED,Phase.SUCCEEDED,Reason.NONE,true));});
             shot(i,kind==HomeAction.MOP?"mop-accepted":"cleaning-accepted");
         }
-        menu(i,a);i.runOnMainSync(()->invoke(a,"renderCleaningResult",new Class<?>[]{RoborockClient.Result.class},RoborockClient.Result.NETWORK_UNKNOWN));shot(i,"routine-uncertain");
+        menu(i,a);i.runOnMainSync(()->invoke(a,"renderCleaningResult",new Class<?>[]{RoutineOutcome.class},new RoutineOutcome(0,
+                RoutineExecution.Mode.MANUAL_MOP,RoborockClient.Result.NETWORK_UNKNOWN,Phase.UNKNOWN,Reason.NONE,true)));shot(i,"routine-uncertain");
         menu(i,a);i.runOnMainSync(()->invoke(a,"showRoborockSetup",new Class<?>[]{boolean.class},false));
         i.runOnMainSync(()->a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE));shot(i,"robot-setup-empty");
         menu(i,a);i.runOnMainSync(()->invoke(a,"showNumberSetup",new Class<?>[]{}));

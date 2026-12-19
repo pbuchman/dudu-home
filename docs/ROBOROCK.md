@@ -71,8 +71,11 @@ Obie rutyny używają tego samego endpointu wykonania z odrębnym identyfikatore
 ogólnego polecenia mopowania, zmiany trybu robota ani komendy stop.
 
 `HttpsURLConnection`, POST o stałej długości 0 i brak pętli retry. Connect timeout 5 s,
-read timeout 10 s, limit odpowiedzi 16 KiB. UI ma granicę oczekiwania 20 s i rozłącza transport,
-ale blokada operacji pozostaje do wyjścia wątku sieciowego. DNS/systemowy stos mogą opóźnić
+read timeout 10 s, limit odpowiedzi 16 KiB. `RoutineExecution` obsługuje jedną próbę,
+20-sekundową granicę wyniku i sprzątanie transportu. Raz ustala `RoutineOutcome` z trybem,
+wynikiem, przyczyną i faktem dopuszczenia wysyłki. Activity przedstawia otrzymany wynik,
+nie sprawdza ponownie dnia ani nie orzeka o zakończeniu zasobu. Odtworzenie lub zamknięcie
+widoku odpina prezentację, ale blokada operacji pozostaje do wyjścia wątku sieciowego. DNS/systemowy stos mogą opóźnić
 cleanup; nie uruchamiamy równoległego żądania, aby to ukryć.
 
 Brak odpowiedzi jest wynikiem **nieznanym**: serwer mógł przyjąć żądanie. Zamknięcie połączenia
