@@ -1,5 +1,14 @@
 # Verification ledger
 
+## Departure queue contract checks (source maintenance)
+
+Host fixtures check the inclusive queue-expiry boundary, including the last millisecond
+before it, with monotonic time independent of the Warsaw day. Emulator fixtures distinguish
+Activity delivery, send admission, terminal result, transport cleanup and presentation.
+They exercise manual menu/Maps priority, cancellation and separate cleaning/media
+reservation policies without contacting a robot or vendor Binder. These are source regression
+checks; they do not add radio, natural-departure or firmware evidence to code 38.
+
 ## Stable 1.5.1 / code 38
 
 - The owner reported that the installed 1.5.1-rc2/code37 preview works on DUDU7.

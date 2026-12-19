@@ -70,15 +70,43 @@ public final class DepartureMediaChecks {
         check(independent.succeeded(independentBinding,0,1L) && independent.mediaCancelled(),"media cancellation preserves successful departure cleaning without rearming media");
         check(home.progress().stream().noneMatch(p -> p.kind()==DetectionProgress.Kind.CLEANING),"checkpoint geometry has no cleaning detection countdown");
         cancellationBaseline();
-        var expiry = new AutomationCoordinator();
-        expiry.enqueue(1,YANOSIK,null,1000,0); expiry.enqueue(2,SPOTIFY,null,1000,0);
-        check(expiry.expire(120999,0).isEmpty(),"media retains its bounded opportunity");
-        check(expiry.expire(121000,0).size()==2 && expiry.next(121000,true,true)==null,"120-second expiry never retries");
+        queueBoundaries();
         gate.observe(UNKNOWN); check(!gate.allowsMedia(),"successful call does not bypass missing GPS");
         gate.observe(DEPARTURE); check(gate.allowsMedia(),"fresh same-area observation restores completed-call barrier");
         gate.observe(NONE); gate.observe(DEPARTURE);
         check(!gate.allowsMedia(),"new visit still requires its own gate success");
         System.out.println("PASS: stationary departure continuation, no initial standstill, duplicate GPS/callback, origin, cancellation baseline, generations/cycles, priority, grace, expiry and GPS barrier");
+    }
+    private static void queueBoundaries() {
+        final long enqueuedAt = 1000, warsawDay = 100;
+        record Boundary(AutomationCoordinator.Type type, long lifetime, boolean home) { }
+        for (var row : new Boundary[]{new Boundary(GATE, 5000, true),
+                new Boundary(CLEANING, 120000, true), new Boundary(YANOSIK, 120000, false),
+                new Boundary(SPOTIFY, 120000, false)}) {
+            for (int delta : new int[]{-1, 0, 1}) {
+                long now = enqueuedAt + row.lifetime() + delta;
+                var queue = new AutomationCoordinator();
+                queue.enqueue(1, row.type(), null, enqueuedAt, warsawDay);
+                queue.enqueue(1, row.type(), null, enqueuedAt + 1, warsawDay);
+                check(queue.head().expiresAt() == enqueuedAt + row.lifetime(), "duplicate cannot extend " + row.type());
+                check(queue.next(now, !row.home(), row.home()) == null, "wrong readiness blocks " + row.type());
+                if (delta < 0) {
+                    check(queue.expire(now, warsawDay).isEmpty(), "live immediately before boundary " + row.type());
+                    check(queue.next(now, row.home(), !row.home()).id() == 1, "eligible before boundary " + row.type());
+                } else {
+                    check(queue.next(now, true, true) == null, "eligible screen cannot extend " + row.type());
+                    check(queue.expire(now, warsawDay).size() == 1, "expired at its boundary " + row.type());
+                }
+                check(queue.next(now, true, true) == null, "selected or expired job never reappears " + row.type());
+            }
+        }
+        var midnight = new AutomationCoordinator();
+        midnight.enqueue(2, CLEANING, null, enqueuedAt, warsawDay);
+        midnight.enqueue(3, YANOSIK, null, enqueuedAt, warsawDay);
+        var expired = midnight.expire(enqueuedAt + 1, warsawDay + 1);
+        check(expired.size() == 1 && expired.get(0).id() == 2,
+                "Warsaw day change expires cleaning even with nearly all monotonic time left");
+        check(midnight.next(enqueuedAt + 1, true, true).id() == 3, "Warsaw day is not the media clock");
     }
     private static MotionDetector.Fix fix(long time,double x,double speed) {
         return new MotionDetector.Fix(time,x,0,3,speed,true,0,false);

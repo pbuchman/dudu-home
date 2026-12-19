@@ -121,15 +121,23 @@ Detectors and UI snapshots cannot directly launch media or bypass the existing e
 
 Gate events expire 5 seconds after recognition. Cleaning and media expire after 120 seconds
 of waiting. Expiry skips the attempt without retry. The separate 5-second Activity-delivery
-token starts only when a home action is selected. Pending tokens are cancelled by their owner,
-so an obsolete runtime cannot cancel a newer request. Generation changes discard queued media
+token starts only when a home action is selected for a new Activity. The queue deadline is
+not a new allowance to send: accepting the token into Activity only delivers the request.
+`claimSend` separately checks current admission and commits its required reservation before
+external sending. For automatic cleaning the original 120-second and Warsaw-day limits still
+apply at that boundary. Pending tokens are cancelled by their owner, so an obsolete runtime
+cannot cancel a newer request. Generation changes discard queued media
 and callbacks on verified wake, configuration changes, maintenance and monitor destruction.
 
 An active phone/HTTP transport is never interrupted for priority. Executor exclusion lasts
-until transport cleanup; screen exclusion independently lasts through the five-second result,
-or until the user dismisses an error/configuration view. Home actions may use an open menu
-and return to it. Media waits until the manual menu is left. Neither a banner nor a media
-startup owns the gate/cleaning executor lock. Higher-priority work can run during the
+until transport cleanup; an accepted or failed result does not itself finish transport.
+Screen exclusion is separate: it lasts through five-second success, 2.5-second automatic
+cleaning skip/error feedback, or until a user dismisses an applicable error/configuration view.
+Gate can use an open menu and return to it. Automatic cleaning waits for manual menu and Maps
+priority to clear within its own deadline; manual routine tiles keep their existing behavior.
+Media waits for menu, cleanup and feedback, and a manual Maps choice removes pending media
+rather than merely delaying it. Neither a banner nor media startup owns the gate/cleaning
+executor lock. Higher-priority work can run during the
 ten-second Yanosik grace, with no repeated Yanosik launch afterward.
 
 Pending cleaning is reserved in RAM while queued, including behind a busy gate. Durable
@@ -143,8 +151,11 @@ No route thresholds, Bluetooth safety checks, cooldown or Roborock protocol are 
 
 Qualified motion remains ten seconds and at least fifteen metres, with the existing GPS
 quality checks. `JourneySession.consumed` still means Yanosik; `spotify_consumed` independently
-guards Spotify. Pending media lives in RAM; commit each durable reservation immediately
-before its external operation, and atomically rearm both on a new boot or verified
+guards Spotify. Pending media lives in RAM. Its default `TERMINAL_OR_SEND` policy
+reserves at send admission or, conservatively, at an uncancelled terminal result (such as
+expiry) before sending. Explicit user cancellation before sending does not reserve that
+target. Automatic cleaning is different: under `SEND_ONLY`, an unsent terminal result
+never reserves its day. Both media targets rearm atomically on a new boot or verified
 increasing wake counter. Baseline-zero, conservative legacy migration and failed-write locking
 are preserved. Missing Spotify state on update permits one attempt only after fresh motion.
 Notification grants, process restarts and manual music pauses never create another sent attempt.

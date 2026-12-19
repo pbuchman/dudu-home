@@ -69,9 +69,11 @@ with 16 dp margins inside current system bars/cutout bounds. Its height wraps it
 to the available safe height; a short viewport scrolls the address while the close button remains reachable beside it. The saved relative position adapts to width, height, inset and name changes,
 keeping the whole card reachable, and survives temporary automation suppression. It is non-focusable,
 receives touches within its own window, and has no full-screen transparent input surface.
-The compact floating automation banner is at most 350 dp wide and at least 91 dp high,
-with a short **Anuluj** button. It uses the same 350 ms non-button hold and horizontal drag,
-with its own persistent position. Its inline menu banner stays in place. **Anuluj tę próbę**
+The automation banner, separate from the 286 dp address card, is at most 560 dp wide
+when floating and 720 dp inline. The earlier compact banner used a 350 dp maximum.
+Its **Anuluj** control stays reachable in the bounded window. The floating banner uses the
+same 350 ms non-button hold and horizontal drag with its own persistent position.
+The inline menu banner stays in place. **Anuluj tę próbę**
 keeps the captured attempt token and native tap behavior; a drag release cannot activate it.
 Moving either surface changes presentation only. The automation banner receives cancellation
 touches within its own bounded window. System apps may suppress overlays;
@@ -165,9 +167,10 @@ way/node/degree proof. OSM scratch is disposable and removed on completion/failu
 builds remove the incomplete output; there is no retained previous map or automatic recovery.
 
 The installer validates the actual database and computes SHA-256 at runtime. An identical
-radio hash skips transfer. Otherwise, while the app is idle/stopped and installation blocked,
-it directly overwrites `no_backup/places.sqlite`, then verifies SHA-256. A failed transfer
-leaves the block in place and requires an explicit retry; it never launches the incomplete map.
+radio hash skips transfer. A changed or missing map stops the normal update before any write:
+the persistent installation block is not an enforced exclusion for map readers. The earlier
+direct-replacement path is historical, not permission to overwrite `no_backup/places.sqlite`.
+See [operations](OPERATIONS.md) for the current guard and recovery boundaries.
 Cleanup is limited to exact historical artifact names in the selected managed map directory.
 
 The builder writes **map schema 3**. Existing schema2/3 packs remain valid without sidecars;
