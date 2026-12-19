@@ -47,17 +47,30 @@ public final class HomeActions {
         });
     }
     public record Request(HomeAction action, long attempt) { }
-    private static boolean busy;
-    private static long busyAttempt;
-    private static HomeAction busyAction;
-    public static synchronized boolean begin() { if (busy) return false; busy = true; schedulingChanged(); return true; }
-    public static synchronized boolean begin(long attempt,HomeAction action) {
-        if(!begin())return false;busyAttempt=attempt;busyAction=action;return true;
+    /** Process-local ownership of the shared action resource until its own executor cleans up. */
+    public static final class ActionLease implements AutoCloseable {
+        private final long attempt;
+        private final HomeAction action;
+        private ActionLease(long attempt, HomeAction action) { this.attempt = attempt; this.action = action; }
+        @Override public void close() { release(this); }
     }
-    public static synchronized long busyAttempt() { return busyAttempt; }
-    public static synchronized String busyAction() { return busyAction==null ? "NONE" : busyAction.name(); }
-    public static synchronized void end() { busy = false;busyAttempt=0;busyAction=null;schedulingChanged(); }
-    public static synchronized boolean busy() { return busy; }
+    private static ActionLease activeLease;
+    public static synchronized ActionLease tryAcquire(long attempt, HomeAction action) {
+        if (activeLease != null) return null;
+        activeLease = new ActionLease(attempt, action);
+        schedulingChanged();
+        return activeLease;
+    }
+    private static synchronized void release(ActionLease requested) {
+        if (activeLease != requested) return;
+        activeLease = null;
+        schedulingChanged();
+    }
+    public static synchronized long busyAttempt() { return activeLease == null ? 0 : activeLease.attempt; }
+    public static synchronized String busyAction() {
+        return activeLease == null || activeLease.action == null ? "NONE" : activeLease.action.name();
+    }
+    public static synchronized boolean busy() { return activeLease != null; }
     private static WeakReference<MainActivity> visible = new WeakReference<>(null);
     private static WeakReference<MainActivity> screen = new WeakReference<>(null);
 

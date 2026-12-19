@@ -118,7 +118,9 @@ The explicit cancellation control (**Anuluj** on the floating card) is available
 in the banner or existing action screen. Yanosik and Spotify are one cancellation group.
 An immutable token includes process session and attempt ID; stale or terminal tokens are inert.
 Repeated taps cannot schedule another cancellation. **Przerywam…** remains visible during
-transport cleanup; shared exclusion is released only when cleanup finishes. If overlays are
+transport cleanup; only the executor holding that process-local `ActionLease` releases
+shared exclusion when its own cleanup finishes. Repeated or late cleanup cannot release a
+newer attempt. No timeout or disappearing Activity substitutes for cleanup. If overlays are
 unavailable, a silent ongoing notification supplies the same immutable explicit service action.
 
 Before external sending, user cancellation drops the pending steps without consuming limits.

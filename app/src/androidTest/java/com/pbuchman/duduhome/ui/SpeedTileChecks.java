@@ -112,12 +112,12 @@ public final class SpeedTileChecks extends Instrumentation {
                 check(tile.getGlobalVisibleRect(visible) && visible.width() == tile.getWidth()
                                 && visible.height() == tile.getHeight(),
                         "entire tile is reachable in the launcher scroll view");
-                check(HomeActions.begin(), "simulate existing action lease");
+                check(com.pbuchman.duduhome.SyntheticActionLock.begin(), "simulate existing action lease");
                 try {
                     tile.performClick();
                     check(monitor.getHits() == 0, "tile cannot open during another action");
                 } finally {
-                    HomeActions.end();
+                    com.pbuchman.duduhome.SyntheticActionLock.end();
                 }
                 tile.performClick();
                 tile.performClick();

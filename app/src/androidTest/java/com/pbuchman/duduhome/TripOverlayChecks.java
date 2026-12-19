@@ -88,7 +88,7 @@ final class TripOverlayChecks {
         ProgressChecks.capture(i,"trip-overlay-moved-"+phase+".png");
         main(i,()->checkBounds(overlay(panel[0])));
         float x=prefs.horizontal(),y=prefs.vertical();
-        main(i,()->{ProgressChecks.check(HomeActions.begin(),"synthetic suppression lease");panel[0].render(before);ProgressChecks.check(overlay(panel[0])==null,"automation suppression removes overlay");HomeActions.end();panel[0].render(fixture(before,LONG_ROAD));});
+        main(i,()->{ProgressChecks.check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"synthetic suppression lease");panel[0].render(before);ProgressChecks.check(overlay(panel[0])==null,"automation suppression removes overlay");com.pbuchman.duduhome.SyntheticActionLock.end();panel[0].render(fixture(before,LONG_ROAD));});
         i.waitForIdleSync();
         ProgressChecks.capture(i,"trip-overlay-suppression-"+phase+".png");
         main(i,()->checkBounds(overlay(panel[0])));

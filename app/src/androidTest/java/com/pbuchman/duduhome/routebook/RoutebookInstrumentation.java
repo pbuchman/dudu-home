@@ -271,7 +271,7 @@ public final class RoutebookInstrumentation extends Instrumentation {
         AtomicReference<com.pbuchman.duduhome.automation.AutomationRuntime> automation=new AtomicReference<>();
         runOnMainSync(()-> {
             automation.set(new com.pbuchman.duduhome.automation.AutomationRuntime(ctx));
-            check(com.pbuchman.duduhome.automation.HomeActions.begin(),"synthetic busy lease, no external action possible");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"synthetic busy lease, no external action possible");
         });
         set(service,"automation",automation.get());
         CountDownLatch blocked=new CountDownLatch(1),release=new CountDownLatch(1);
@@ -308,7 +308,7 @@ public final class RoutebookInstrumentation extends Instrumentation {
         check(db.pending(false,200).size()==2,"collects while manual PAUSED");
         check(!db.pending(true,1).get(0).segmentId.equals(firstPoint.segmentId),"provider loss starts new segment");
         check(com.pbuchman.duduhome.automation.HomeActions.busy(),"collector does not touch action lease");
-        runOnMainSync(()-> {automation.get().close();com.pbuchman.duduhome.automation.HomeActions.end();});
+        runOnMainSync(()-> {automation.get().close();com.pbuchman.duduhome.SyntheticActionLock.end();});
         ((ExecutorService)get(service,"cycleReader")).shutdownNow();collector.close();
     }
     private void networkRecovery(File file, boolean offline) throws Exception {

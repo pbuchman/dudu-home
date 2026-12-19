@@ -63,10 +63,10 @@ final class TripUiChecks {
         SystemClock.sleep(600);ProgressChecks.capture(i,"trip-session-time.png");
         i.runOnMainSync(trip::finish);SystemClock.sleep(300);
         monitor=i.addMonitor(TripActivity.class.getName(),null,false);
-        i.runOnMainSync(()->check(HomeActions.begin(),"synthetic protected action"));
+        i.runOnMainSync(()->check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"synthetic protected action"));
         open.send();SystemClock.sleep(700);
         check(!TripActivity.visible,"notification cannot cover protected action");
-        i.runOnMainSync(HomeActions::end);
+        i.runOnMainSync(com.pbuchman.duduhome.SyntheticActionLock::end);
         TripActivity deferred=(TripActivity)i.waitForMonitorWithTimeout(monitor,5000);check(deferred!=null,"notification opens after action cleanup");
         i.runOnMainSync(()->{
             check(((TextView)deferred.findViewById(R.id.trip_primary)).getText().toString().equals("Start"),"paused primary is Start");

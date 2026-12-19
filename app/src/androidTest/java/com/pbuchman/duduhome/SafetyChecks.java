@@ -70,6 +70,7 @@ public final class SafetyChecks extends Instrumentation {
                 result.putString("result", "PASS: synthetic gallery captured, no external actions");
                 finish(Activity.RESULT_OK, result); return;
             }
+            ActionLeaseChecks.run();
             SharedPreferences prefs = getTargetContext().getSharedPreferences("gate_settings", 0);
             require(prefs.edit().clear().commit(), "clear test settings");
             GateNumberStore store = new GateNumberStore(getTargetContext());
@@ -120,14 +121,14 @@ public final class SafetyChecks extends Instrumentation {
             runOnMainSync(() -> manual.findViewById(R.id.close_button).performClick());
             require(manual.findViewById(R.id.menu_content).getVisibility() == android.view.View.VISIBLE, "automatic action preserves open menu");
             runOnMainSync(manual::finish);
-            require(HomeActions.begin(), "reserve shared gate lease");
+            require(com.pbuchman.duduhome.SyntheticActionLock.begin(), "reserve shared gate lease");
             java.util.concurrent.CountDownLatch cleaned = new java.util.concurrent.CountDownLatch(1);
             GateCallCoordinator closed = new GateCallCoordinator(getTargetContext(), "000000000", store,
                     new GateCallCoordinator.Listener() {
                         @Override public void onStateChanged(GateCallState s, String title, String description) { }
                         @Override public void onSuccess() { }
                         @Override public void onError(GateError error, String detail) { }
-                        @Override public void onFinished() { HomeActions.end(); cleaned.countDown(); }
+                        @Override public void onFinished() { com.pbuchman.duduhome.SyntheticActionLock.end(); cleaned.countDown(); }
                     });
             closed.start(); closed.close();
             require(cleaned.await(5, java.util.concurrent.TimeUnit.SECONDS) && !HomeActions.busy(),

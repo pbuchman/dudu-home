@@ -71,7 +71,6 @@ public final class MainActivity extends Activity {
     private boolean resumed;
     private boolean configurationSaved = true;
     private HomeAction currentAction = HomeAction.GATE;
-    private boolean gateLease;
     private RoutineExecution routineExecution;
     private Button cancelAttempt;
     private long actionAttempt;
@@ -417,12 +416,12 @@ public final class MainActivity extends Activity {
         }
 
         int generation = ++uiGeneration;
-        if (!HomeActions.begin(actionAttempt,currentAction)) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
+        HomeActions.ActionLease lease = HomeActions.tryAcquire(actionAttempt, currentAction);
+        if (lease == null) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
         final long attempt = actionAttempt;
         final Runnable gateSuccess = HomeActions.gateSuccessCallback(attempt);
         final java.util.concurrent.atomic.AtomicBoolean gateCleaned = new java.util.concurrent.atomic.AtomicBoolean();
         ProgressBus.update(this, attempt, Phase.ACCEPTED, Reason.NONE);
-        gateLease = true;
         roborockSetup.setVisibility(View.GONE);
         numberSetupContent.setVisibility(View.GONE);
         callStatusContent.setVisibility(View.VISIBLE);
@@ -434,7 +433,7 @@ public final class MainActivity extends Activity {
                 new GateCallCoordinator.Listener() {
                     @Override public void onFinished() {
                         gateCleaned.set(true);
-                        releaseGateLease();
+                        lease.close();
                         if (ProgressBus.cancelled(attempt)) {
                             ProgressBus.finishCancellation(attempt);
                             showCancelled(attempt);
@@ -712,7 +711,6 @@ public final class MainActivity extends Activity {
         statusIcon.postDelayed(finishAfterSuccess, SUCCESS_DISPLAY_MS);
     }
 
-    private void releaseGateLease() { if (gateLease) { gateLease = false; HomeActions.end(); } }
 
     private void showRoborockSetup(boolean rejected) {
         ++uiGeneration;
@@ -756,7 +754,8 @@ public final class MainActivity extends Activity {
             return;
         }
         RoborockCredentials selected = credentials.forAction(currentAction);
-        if (!HomeActions.begin(actionAttempt,currentAction)) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
+        HomeActions.ActionLease lease = HomeActions.tryAcquire(actionAttempt, currentAction);
+        if (lease == null) { ProgressBus.update(this, actionAttempt, Phase.SKIPPED, Reason.UI_BUSY); return; }
         final long attempt = actionAttempt;
         RoutineExecution.Mode mode = automatic ? RoutineExecution.Mode.AUTO_DEPARTURE
                 : currentAction == HomeAction.MOP ? RoutineExecution.Mode.MANUAL_MOP : RoutineExecution.Mode.MANUAL_CLEANING;
@@ -770,7 +769,7 @@ public final class MainActivity extends Activity {
         statusDescription.setText(R.string.cleaning_description);
         detachRoutinePresentation();
         routineExecution = new RoutineExecution(application, mode, attempt, selected,
-                () -> ProgressBus.claimSend(application, attempt), () -> store.reject(credentials), HomeActions::end);
+                () -> ProgressBus.claimSend(application, attempt), () -> store.reject(credentials), lease::close);
         routineExecution.start(new RoutineExecution.Presentation() {
             private boolean current() { return generation == uiGeneration && !isFinishing() && !isDestroyed(); }
             @Override public void result(RoutineOutcome outcome) {
