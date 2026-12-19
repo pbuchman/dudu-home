@@ -70,7 +70,10 @@ Yanosika i Spotify także na postoju, bez kolejnego testu ruchu. Nadal czekamy n
 koniec pięciosekundowego ekranu sukcesu, świeżą pozycję i pozostałe blokady uruchomienia.
 Ręczne połączenie i powrót nie tworzą tej kontynuacji. W pozostałych przypadkach po zwolnieniu
 warunku nadal wymagany jest świeży ruch przez 10 sekund i co najmniej 15 m.
-Ręczne menu, wybrana nawigacja Maps i ekran wyniku zachowują pierwszeństwo.
+Ręczne menu, wybrana nawigacja Maps i ekran wyniku zachowują pierwszeństwo przed
+mediami i automatycznym sprzątaniem; brama nadal ma własne zasady dopuszczenia.
+Próba sprzątania może zaczekać tylko do swojego terminu i tylko w bieżącym cyklu.
+Wygaśnięcie przed wysyłką nie zużywa dnia ani nie wznawia tej samej próby.
 Nie zmieniają się progi wykrywania telefonu ani warunki bezpieczeństwa połączeń.
 Szczegóły i ograniczenia: [AUTOMATION_SEQUENCE.md](AUTOMATION_SEQUENCE.md).
 
@@ -83,7 +86,8 @@ a modal chooser. Three choices use the same mechanism as two; append to the priv
 reimport the complete file. X, Back and outside touch cancel without navigation. Only the
 selected row requests driving navigation in Google Maps. Configuration never executes an action. A manual
 Maps choice prevents pending media startup from covering it, with persistent, conservative
-wake rearming. Existing gate/cleaning behavior remains unchanged. See [NAVIGATION.md](NAVIGATION.md)
+wake rearming. It defers queued automatic cleaning without changing the quota or the
+manual routine tiles, and does not change gate admission. See [NAVIGATION.md](NAVIGATION.md)
 for exact schema, error handling and limits. Actual guidance requires physical acceptance.
 
 Od 0.5.5 potwierdzony pusty stan właściwości producenta po zakończeniu startu Androida

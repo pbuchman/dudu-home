@@ -205,11 +205,22 @@ public final class RoborockChecks {
             FakeConnection[] captured={null};
             require(new RoborockClient(url -> captured[0]=new FakeConnection(url)).execute(credentials,() -> ProgressBus.claimSend(c,cancelled))==RoborockClient.Result.NETWORK_UNKNOWN
                     && captured[0].writes==0 && DailyCleaning.available(c,100),"pre-send cancellation cannot reach HTTP or reserve quota");
-            // Dispatch immediately before Warsaw midnight: clock changes before reservation.
-            long[] clock={100}; long stale=automaticAttempt(i,c,() -> DailyCleaning.reserveAtSend(c,100,() -> clock[0]));
-            ProgressBus.allowSendWith(stale,() -> true); clock[0]=101;
-            new RoborockClient(url -> captured[0]=new FakeConnection(url)).execute(credentials,() -> ProgressBus.claimSend(c,stale));
-            require(captured[0].writes==0 && DailyCleaning.available(c,101),"midnight inside send admission invalidates old occurrence without reserving either day");
+            // Two independent clocks: monotonic delivery remains live across Warsaw midnight.
+            var warsaw = java.time.ZoneId.of("Europe/Warsaw");
+            var midnight = java.time.Instant.parse("2030-12-31T23:00:00Z");
+            long previousWarsaw = midnight.minusMillis(1).atZone(warsaw).toLocalDate().toEpochDay();
+            long nextWarsaw = midnight.atZone(warsaw).toLocalDate().toEpochDay();
+            require(nextWarsaw == previousWarsaw + 1, "synthetic Warsaw midnight boundary");
+            long[] clock = {previousWarsaw};
+            long[] monotonic = {1000};
+            long stale = automaticAttempt(i, c, () -> DailyCleaning.reserveAtSend(c, previousWarsaw, () -> clock[0]));
+            ProgressBus.allowSendWith(stale, () -> monotonic[0] < 121000);
+            clock[0] = nextWarsaw; monotonic[0]++;
+            require(ProgressBus.admissionOpen(stale), "monotonic allowance remains despite calendar rollover");
+            new RoborockClient(url -> captured[0] = new FakeConnection(url)).execute(credentials, () -> ProgressBus.claimSend(c, stale));
+            require(captured[0].writes == 0 && captured[0].disconnected && !ProgressBus.sent(stale)
+                    && DailyCleaning.available(c,previousWarsaw) && DailyCleaning.available(c,nextWarsaw),
+                    "Warsaw rollover prevents send without reserving either day");
             i.runOnMainSync(() -> ProgressBus.update(c,stale,Phase.SKIPPED,Reason.EXPIRED));
             for (boolean networkUnknown:new boolean[]{false,true}) {
                 require(daily.edit().clear().commit(),"independent admitted-send fixture");
@@ -227,6 +238,20 @@ public final class RoborockChecks {
                 i.runOnMainSync(() -> ProgressBus.update(c,id,networkUnknown?Phase.UNKNOWN:Phase.ERROR,Reason.NONE));
                 require(!DailyCleaning.reserve(new android.content.ContextWrapper(c),101),"recreated context retains sent daily protection");
             }
+            // Manual routine uses the same transport without spending a departure quota.
+            require(daily.edit().clear().commit(), "isolate the ordinary manual fixture");
+            long[] manual = {0};
+            i.runOnMainSync(() -> manual[0] = ProgressBus.requestManual(c, Kind.CLEANING));
+            RoborockClient manualClient = new RoborockClient(url -> captured[0] = new FakeConnection(url));
+            Thread[] owner = {null};
+            var completion = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                owner[0] = Thread.currentThread();
+                return manualClient.execute(credentials, () -> ProgressBus.claimSend(c, manual[0]));
+            });
+            require(completion.join() == RoborockClient.Result.ACCEPTED && captured[0].writes == 1
+                    && captured[0].disconnectedBy == owner[0] && owner[0] != c.getMainLooper().getThread()
+                    && DailyCleaning.available(c, 101), "manual send leaves daily quota and worker owns disconnect");
+            i.runOnMainSync(() -> ProgressBus.update(c, manual[0], Phase.SUCCEEDED, Reason.NONE));
             // A failed disk commit mutates the cache; a later genuine attempt can recover.
             var memory=new FailedPreferences(); memory.values.put("last_attempt_day",100L); memory.fail=true;
             Context failed=new android.content.ContextWrapper(c) {
@@ -274,14 +299,15 @@ public final class RoborockChecks {
     }
     private static void require(boolean value, String label) { if (!value) throw new AssertionError(label); }
     private static final class FakeConnection extends HttpsURLConnection {
-        int status = 200, writes; boolean disconnected,failResponse; Runnable beforeWrite=() -> { }; String body = "{\"success\":true}";
+        int status = 200, writes; boolean disconnected,failResponse; Thread disconnectedBy;
+        Runnable beforeWrite=() -> { }; String body = "{\"success\":true}";
         FakeConnection(URL url) { super(url); }
         int fixed() { return fixedContentLength; }
         @Override public OutputStream getOutputStream() { beforeWrite.run(); writes++; return new ByteArrayOutputStream(); }
         @Override public int getResponseCode() throws java.io.IOException { if(failResponse)throw new java.io.IOException("synthetic after-send failure"); return status; }
         @Override public InputStream getInputStream() { return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)); }
         @Override public InputStream getErrorStream() { return getInputStream(); }
-        @Override public void disconnect() { disconnected = true; }
+        @Override public void disconnect() { disconnected = true; disconnectedBy = Thread.currentThread(); }
         @Override public boolean usingProxy() { return false; }
         @Override public void connect() { }
         @Override public String getCipherSuite() { return "synthetic"; }

@@ -38,7 +38,78 @@ final class DepartureMediaChecks {
                 setStatic(HomeActions.class,"visible",visible); setStatic(HomeActions.class,"screen",screen);
             }
         });
+        deliveryBoundary(instrumentation);
+        menuDefersCleaning(instrumentation);
         schedulerFeedback(instrumentation);
+    }
+    private static void deliveryBoundary(Instrumentation instrumentation) {
+        ProgressChecks.main(instrumentation, () -> {
+            Context context = instrumentation.getTargetContext();
+            Intent[] requested = {null};
+            Context capture = new ContextWrapper(context) {
+                @Override public void startActivity(Intent intent) { requested[0] = intent; }
+            };
+            Object visible = getStatic(HomeActions.class, "visible");
+            setStatic(HomeActions.class, "visible", new WeakReference<>(null));
+            try {
+                for (boolean expired : new boolean[]{false, true}) {
+                    requested[0] = null;
+                    int[] reservations = {0};
+                    long id = ProgressBus.request(context, Kind.CLEANING);
+                    ProgressBus.reserveWith(id, () -> { reservations[0]++; return true; }, ProgressBus.ReservationPolicy.SEND_ONLY);
+                    HomeActions.dispatchReserved(capture, HomeAction.CLEANING, id);
+                    check(requested[0] != null && !ProgressBus.sent(id) && reservations[0] == 0,
+                            "Activity request is not transport admission");
+                    if (expired) {
+                        setStatic(HomeActions.class, "pendingSince", SystemClock.elapsedRealtime() - 5000);
+                        check(HomeActions.consumeRequest(context, requested[0]) == null,
+                                "expired Activity delivery does not start the executor");
+                        check(ProgressBus.snapshot().stream().anyMatch(s -> s.id() == id && s.phase() == Phase.SKIPPED
+                                && s.reason() == Reason.UI_UNAVAILABLE), "delivery expiry has its own terminal result");
+                    } else {
+                        var result = HomeActions.consumeRequest(context, requested[0]);
+                        check(result != null && result.attempt() == id && result.action() == HomeAction.CLEANING,
+                                "current delivery reaches Activity exactly once");
+                        check(HomeActions.consumeRequest(context, requested[0]) == null, "consumed delivery is not replayed");
+                        check(ProgressBus.snapshot().stream().anyMatch(s -> s.id() == id && s.phase() == Phase.ACCEPTED),
+                                "UI acceptance is distinct from a sent request");
+                        ProgressBus.update(context, id, Phase.SKIPPED, Reason.NO_CONFIG);
+                    }
+                    check(!ProgressBus.sent(id) && reservations[0] == 0 && !ProgressBus.claimSend(context, id),
+                            "terminal unsent delivery cannot reserve or send later");
+                }
+            } finally { setStatic(HomeActions.class, "visible", visible); }
+        });
+    }
+    private static void menuDefersCleaning(Instrumentation instrumentation) {
+        Context context = instrumentation.getTargetContext();
+        var menu = instrumentation.startActivitySync(new Intent(context, com.pbuchman.duduhome.ui.MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        instrumentation.waitForIdleSync();
+        try {
+            ProgressChecks.main(instrumentation, () -> {
+                check(menu.findViewById(R.id.menu_content).isShown(), "synthetic manual menu is active");
+                try (Fixture f = new Fixture(context)) {
+                    f.fakeYanosik(YanosikPresence.State.NO_WORK_SIGNAL, true);
+                    Call call = f.gate(HomeEvent.DEPARTURE_STARTED);
+                    call.success.run();
+                    ProgressBus.update(context, call.id(), Phase.SUCCEEDED, Reason.NONE);
+                    long cleaning = f.id(CLEANING);
+                    invoke(f.runtime, "drain");
+                    check(f.types().equals(List.of(CLEANING, YANOSIK, SPOTIFY)) && f.opens == 0
+                            && !ProgressBus.sent(cleaning), "manual menu defers automatic cleaning and both media");
+                    f.expireAll(); invoke(f.runtime, "drain");
+                    call.success.run();
+                    check(f.jobs().isEmpty() && DailyCleaning.available(context, DailyCleaning.day()) && f.opens == 0,
+                            "automatic work expiring behind the menu does not spend the day or retry");
+                    check(!f.session.available() && !f.session.available(JourneySession.Target.SPOTIFY),
+                            "ordinary unsent media expiry retains its terminal reservation policy");
+                }
+            });
+        } finally {
+            ProgressChecks.main(instrumentation, menu::finish);
+            instrumentation.waitForIdleSync();
+        }
     }
     private static void schedulerFeedback(Instrumentation instrumentation) {
         Context context=instrumentation.getTargetContext();
@@ -174,6 +245,9 @@ final class DepartureMediaChecks {
             check(f.types().equals(List.of(CLEANING)),"Maps suppresses media while keeping independent cleaning queued");
             HomeActions.end(); invoke(f.runtime,"drain");
             check(f.types().equals(List.of(CLEANING)),"manual Maps defers automatic cleaning instead of covering navigation");
+            f.expireAll(); invoke(f.runtime,"drain"); call.success.run();
+            check(f.jobs().isEmpty() && DailyCleaning.available(context,DailyCleaning.day()),
+                    "manual Maps expiry neither spends the cleaning day nor retries the old attempt");
             check(HomeActions.begin(),"restore lock after Maps priority check");
         }
         try (Fixture f = new Fixture(context)) {
