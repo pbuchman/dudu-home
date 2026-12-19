@@ -25,7 +25,7 @@ final class DepartureMediaChecks {
             Object visible = getStatic(HomeActions.class,"visible"), screen = getStatic(HomeActions.class,"screen");
             setStatic(HomeActions.class,"visible",new WeakReference<>(null));
             setStatic(HomeActions.class,"screen",new WeakReference<>(null));
-            check(HomeActions.begin(),"synthetic transport lock");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"synthetic transport lock");
             try {
                 Context context = instrumentation.getTargetContext();
                 stationarySuccess(context);
@@ -34,7 +34,7 @@ final class DepartureMediaChecks {
                 cleaningIsolation(context);
                 scheduling(context);
             } finally {
-                HomeActions.end();
+                com.pbuchman.duduhome.SyntheticActionLock.end();
                 setStatic(HomeActions.class,"visible",visible); setStatic(HomeActions.class,"screen",screen);
             }
         });
@@ -120,14 +120,14 @@ final class DepartureMediaChecks {
             boolean[] sawFeedback={false};
             try {
                 ProgressChecks.main(instrumentation,() -> {
-                    check(HomeActions.begin(),"hold synthetic gate cleanup before continuation");
+                    check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"hold synthetic gate cleanup before continuation");
                     fixture[0]=new Fixture(context);
                     Fixture f=fixture[0]; f.fakeYanosik(YanosikPresence.State.NO_WORK_SIGNAL,true);
                     if(used)check(DailyCleaning.reserve(context),"isolated used quota for scheduler integration");
                     Call call=f.gate(HomeEvent.DEPARTURE_STARTED);call.success.run();
                     ProgressBus.update(context,call.id,Phase.SUCCEEDED,Reason.NONE);
                     check(f.types().equals(List.of(CLEANING,YANOSIK,SPOTIFY)),"full departure waits in correct order behind gate cleanup");
-                    HomeActions.end();
+                    com.pbuchman.duduhome.SyntheticActionLock.end();
                 });
                 long deadline=SystemClock.uptimeMillis()+8000;
                 boolean[] launched={false};
@@ -156,7 +156,7 @@ final class DepartureMediaChecks {
             } finally {
                 ProgressChecks.main(instrumentation,() -> {
                     if(fixture[0]!=null)fixture[0].close();
-                    HomeActions.end();
+                    com.pbuchman.duduhome.SyntheticActionLock.end();
                     var activity=HomeActions.visibleActivity(); if(activity!=null)activity.finish();
                 });
                 instrumentation.waitForIdleSync();
@@ -183,9 +183,9 @@ final class DepartureMediaChecks {
             f.runtime.gateArea(UNKNOWN,0);
             check(!f.mediaReady(),"unknown GPS cannot release pending continuation");
             f.runtime.gateArea(DEPARTURE,Long.MAX_VALUE);
-            HomeActions.end();
+            com.pbuchman.duduhome.SyntheticActionLock.end();
             check(f.mediaReady(),"fresh same-area GPS and cleanup allow stationary media");
-            check(HomeActions.begin(),"restore synthetic cleanup lock");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore synthetic cleanup lock");
         }
         try (Fixture f = new Fixture(context)) {
             f.runtime.home(HomeEvent.OUTBOUND_CHECKPOINT);
@@ -243,12 +243,12 @@ final class DepartureMediaChecks {
             ProgressBus.update(context,wrong,Phase.SUCCEEDED,Reason.NONE);
             check(f.session.chooseManualNavigation(),"manual Maps choice"); call.success.run();
             check(f.types().equals(List.of(CLEANING)),"Maps suppresses media while keeping independent cleaning queued");
-            HomeActions.end(); invoke(f.runtime,"drain");
+            com.pbuchman.duduhome.SyntheticActionLock.end(); invoke(f.runtime,"drain");
             check(f.types().equals(List.of(CLEANING)),"manual Maps defers automatic cleaning instead of covering navigation");
             f.expireAll(); invoke(f.runtime,"drain"); call.success.run();
             check(f.jobs().isEmpty() && DailyCleaning.available(context,DailyCleaning.day()),
                     "manual Maps expiry neither spends the cleaning day nor retries the old attempt");
-            check(HomeActions.begin(),"restore lock after Maps priority check");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore lock after Maps priority check");
         }
         try (Fixture f = new Fixture(context)) {
             Call call=f.gate(HomeEvent.DEPARTURE_STARTED);
@@ -277,14 +277,14 @@ final class DepartureMediaChecks {
             f.completeCleaning();
             ProgressBus.update(context,newer.id,Phase.SUCCEEDED,Reason.NONE);
             MotionHook motion=(MotionHook)get(f.monitor,"motion");
-            HomeActions.end();
+            com.pbuchman.duduhome.SyntheticActionLock.end();
             for (int n=0;n<16;n++) motion.accept(motion(n*1000L,n*2,2),true);
             check(f.jobs().isEmpty(),"continued motion without baseline remains cancelled");
             for (int n=16;n<=26;n++) motion.observeBaseline(motion(n*1000L,30,0));
             check(f.jobs().isEmpty(),"fresh stationary baseline alone sends nothing");
             for (int n=27;n<=37;n++) motion.accept(motion(n*1000L,30+(n-27)*2,2),true);
             check(f.types().equals(List.of(YANOSIK,SPOTIFY)),"qualified baseline plus new motion is the sole cancellation rearm");
-            check(HomeActions.begin(),"restore synthetic lock after motion callback");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore synthetic lock after motion callback");
         }
         try (Fixture f = new Fixture(context)) {
             Call call=f.gate(HomeEvent.DEPARTURE_STARTED); call.success.run();
@@ -298,11 +298,11 @@ final class DepartureMediaChecks {
             Call call=f.gate(HomeEvent.DEPARTURE_STARTED); call.success.run();
             f.completeCleaning();
             f.fakeYanosik(YanosikPresence.State.NO_WORK_SIGNAL,true);
-            HomeActions.end(); invoke(f.runtime,"drain");
+            com.pbuchman.duduhome.SyntheticActionLock.end(); invoke(f.runtime,"drain");
             check(f.opens==1 && !f.session.available(),"synthetic Yanosik sent once");
             check(ProgressBus.cancelAttempt(ProgressBus.token(f.id(SPOTIFY))),"cancel between Yanosik and Spotify");
             check(f.jobs().isEmpty() && f.session.available(JourneySession.Target.SPOTIFY),"Spotify is removed without reserving or launching");
-            check(HomeActions.begin(),"restore lock after fake Yanosik");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore lock after fake Yanosik");
         }
     }
     private static void cleaningIsolation(Context context) {
@@ -318,15 +318,15 @@ final class DepartureMediaChecks {
             long cleaning=f.id(CLEANING);f.queue.cancel(cleaning);
             ProgressBus.update(context,cleaning,Phase.STARTED,Reason.NONE);
             check(ProgressBus.claimSend(context,cleaning),"synthetic admitted cleaning send commits only its daily quota");
-            HomeActions.end();check(HomeActions.begin(cleaning,HomeAction.CLEANING),"hold cleaning transport cleanup lease");
+            com.pbuchman.duduhome.SyntheticActionLock.end();check(com.pbuchman.duduhome.SyntheticActionLock.begin(cleaning,HomeAction.CLEANING),"hold cleaning transport cleanup lease");
             ProgressBus.onCancel(cleaning,() -> true);
             check(ProgressBus.cancelAttempt(ProgressBus.token(cleaning)),"sent cleaning cancellation is independent");
             check(f.types().equals(List.of(YANOSIK,SPOTIFY)) && !f.mediaReady(),"media survives cancellation but waits for actual cleanup");
             check(!DailyCleaning.available(context,DailyCleaning.day()) && f.session.available(),"sent cleaning keeps quota without consuming media reservation");
-            HomeActions.end();ProgressBus.finishCancellation(cleaning);
+            com.pbuchman.duduhome.SyntheticActionLock.end();ProgressBus.finishCancellation(cleaning);
             check(!f.mediaReady(),"cleaning cancellation feedback still precedes media after cleanup");
             f.expireFeedback(cleaning);check(f.mediaReady(),"media can continue after independent cleaning cleanup and feedback");
-            check(HomeActions.begin(),"restore outer synthetic lock");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore outer synthetic lock");
         }
         try (Fixture f = new Fixture(context)) {
             Call call=f.gate(HomeEvent.DEPARTURE_STARTED); call.success.run(); f.expireAll(); invoke(f.runtime,"drain");
@@ -341,25 +341,25 @@ final class DepartureMediaChecks {
                 Call call=f.gate(HomeEvent.DEPARTURE_STARTED); call.success.run();
                 f.completeCleaning();
                 f.fakeYanosik(presence,false);
-                HomeActions.end(); invoke(f.runtime,"drain");
+                com.pbuchman.duduhome.SyntheticActionLock.end(); invoke(f.runtime,"drain");
                 check(f.opens==0 && f.types().equals(List.of(SPOTIFY)),"working/missing/unknown Yanosik does not reopen or block Spotify");
                 check((long)get(f.queue,"mediaNotBefore")==0,"skipped Yanosik adds no fake launch allowance");
-                check(HomeActions.begin(),"restore lock after skipped Yanosik");
+                check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore lock after skipped Yanosik");
             }
         }
         try (Fixture f = new Fixture(context)) {
             Call call=f.gate(HomeEvent.DEPARTURE_STARTED); call.success.run();
             f.completeCleaning();
             f.fakeYanosik(YanosikPresence.State.NO_WORK_SIGNAL,true);
-            HomeActions.end(); invoke(f.runtime,"drain");
+            com.pbuchman.duduhome.SyntheticActionLock.end(); invoke(f.runtime,"drain");
             check(f.opens==1 && (long)get(f.queue,"mediaNotBefore")>SystemClock.elapsedRealtime(),"actual launch request retains ten-second grace");
-            check(HomeActions.begin(),"restore lock before expiry fixture");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore lock before expiry fixture");
             f.expireAll(); invoke(f.runtime,"drain");
             check(f.jobs().isEmpty() && !f.session.available(JourneySession.Target.SPOTIFY),"expired pending media consumes opportunity without retry");
-            HomeActions.end();
+            com.pbuchman.duduhome.SyntheticActionLock.end();
             call.success.run(); HomeActions.gateSuccessCallback(call.id).run(); f.runtime.motion();
             check(f.jobs().isEmpty(),"expired continuation is never replayed");
-            check(HomeActions.begin(),"restore lock after unlocked expiry replay check");
+            check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"restore lock after unlocked expiry replay check");
         }
     }
     private record Call(long id,Runnable success) { }

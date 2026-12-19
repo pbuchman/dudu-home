@@ -6,8 +6,9 @@ Build and test with JDK 17 and SDK 36. The release combines first-fix motion, pr
 and media diagnostics, Routebook queue evidence, the manual internet test and the compact
 street card. For changes to departure admission or presentation, run `scripts/check-detector.sh`
 and the full synthetic `scripts/run-emulator-check.sh` on a dedicated emulator. Its queue,
-Activity delivery, send reservation and one-attempt cleanup fixtures use synthetic state and
-are separate from physical call, cleaning, media and wake acceptance. Keep the real HTTPS measurement checks separate from the controlled gallery
+Activity delivery, send reservation, ownership and one-attempt cleanup fixtures use synthetic
+state and are separate from physical call, cleaning, media and wake acceptance. Releasing a
+view is never a substitute for releasing its transport's `ActionLease` at cleanup. Keep the real HTTPS measurement checks separate from the controlled gallery
 fixture. The emulator gallery command builds the standard APK and creates a temporary fixture
 APK for the speed views. [Release notes](RELEASE_1_5_1.md) · [Gallery and reproduction](UI_GALLERY.md).
 

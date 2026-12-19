@@ -113,7 +113,7 @@ public final class RoborockChecks {
         require(!DailyCleaning.reserve(c, 100) && !DailyCleaning.reserve(c, 99), "same day and rollback blocked");
         require(DailyCleaning.reserve(c, 101), "next day permitted");
         require(store.save(FIXTURE) && !DailyCleaning.reserve(c, 101), "credential save never resets quota");
-        require(HomeActions.begin() && !HomeActions.begin(), "shared action exclusion"); HomeActions.end();
+        require(com.pbuchman.duduhome.SyntheticActionLock.begin() && !com.pbuchman.duduhome.SyntheticActionLock.begin(), "shared action exclusion"); com.pbuchman.duduhome.SyntheticActionLock.end();
         // Delete only synthetic fixture data so the UI test cannot send any network request.
         require(new File(c.getNoBackupFilesDir(), "roborock.enc").delete(), "clear fixture credentials");
         Activity screen = i.startActivitySync(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -282,6 +282,8 @@ public final class RoborockChecks {
             for (String scenario : new String[]{"before-send", "unknown", "timeout", "detach-after-send", "cancel-after-send", "success-result-first", "cleanup-first"}) {
                 require(daily.edit().clear().commit(), "isolate routine outcome case " + scenario);
                 long id = automaticAttempt(i, c, () -> DailyCleaning.reserveAtSend(c, fixtureDay, () -> fixtureDay));
+                var lease = HomeActions.tryAcquire(id, HomeAction.CLEANING);
+                require(lease != null && HomeActions.busyAttempt() == id, "routine test holds its exact resource owner");
                 var eligible = new java.util.concurrent.atomic.AtomicBoolean(!scenario.equals("before-send"));
                 ProgressBus.allowSendWith(id, eligible::get);
                 boolean blocked = scenario.equals("timeout") || scenario.equals("detach-after-send") || scenario.equals("cancel-after-send");
@@ -315,10 +317,19 @@ public final class RoborockChecks {
                         () -> {
                             try { require(allowCleanup.await(5, java.util.concurrent.TimeUnit.SECONDS), "synthetic cleanup released"); }
                             catch (InterruptedException stopped) { Thread.currentThread().interrupt(); throw new AssertionError(stopped); }
-                            release.incrementAndGet(); cleaned.countDown();
+                            lease.close(); release.incrementAndGet(); cleaned.countDown();
                         }, worker, timer, () -> fixtureDay);
+                MainActivity hosted = scenario.equals("detach-after-send")
+                        ? (MainActivity)i.startActivitySync(new Intent(c, MainActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)) : null;
                 try {
                     i.runOnMainSync(() -> {
+                        if (hosted != null) {
+                            try {
+                                var owned = MainActivity.class.getDeclaredField("routineExecution");
+                                owned.setAccessible(true); owned.set(hosted, execution);
+                            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                        }
                         execution.start(new RoutineExecution.Presentation() {
                             @Override public void result(RoutineOutcome outcome) { published.add(outcome); }
                             @Override public void cancelling() { }
@@ -342,11 +353,18 @@ public final class RoborockChecks {
                     if (blocked) {
                         require(launched.await(5, java.util.concurrent.TimeUnit.SECONDS), "worker reached response after an admitted send");
                         if (scenario.equals("timeout")) execution.timeout();
-                        if (scenario.equals("detach-after-send")) execution.detachPresentation();
+                        if (hosted != null) {
+                            i.runOnMainSync(hosted::finish);
+                            long deadline = android.os.SystemClock.uptimeMillis() + 3000;
+                            while (!hosted.isDestroyed() && android.os.SystemClock.uptimeMillis() < deadline) i.waitForIdleSync();
+                            require(hosted.isDestroyed() && HomeActions.busyAttempt() == id && release.get() == 0,
+                                    "destroying Activity only detaches display; it cannot free the live transport lease");
+                        }
                         if (scenario.equals("cancel-after-send")) i.runOnMainSync(() -> require(
                                 ProgressBus.cancelAttempt(ProgressBus.token(id)), "cancel the admitted worker only"));
                         i.waitForIdleSync();
-                        require(release.get() == 0, "timeout/result/presentation/cancel never releases a running transport");
+                        require(release.get() == 0 && HomeActions.busyAttempt() == id,
+                                "timeout/result/presentation/cancel never releases a running transport");
                         if (scenario.equals("timeout")) require(published.size() == 1 && published.get(0).phase() == Phase.UNKNOWN,
                                 "timeout produces one unknown result while the resource is alive");
                         else require(published.isEmpty(), "no result presented while detached or cancelled");
@@ -355,9 +373,15 @@ public final class RoborockChecks {
                     allowResponse.countDown(); allowCleanup.countDown(); worker.shutdown();
                     require(worker.awaitTermination(6, java.util.concurrent.TimeUnit.SECONDS), "synthetic worker finished");
                     timer.shutdownNow();
+                    if (hosted != null && !hosted.isDestroyed()) i.runOnMainSync(hosted::finish);
                 }
                 i.waitForIdleSync();
-                require(release.get() == 1 && opened[0].disconnected, "one real worker cleanup releases its resource");
+                require(release.get() == 1 && opened[0].disconnected && !HomeActions.busy(),
+                        "one real worker cleanup releases its resource");
+                var next = HomeActions.tryAcquire(id, HomeAction.GATE);
+                require(next != null, "resource available to next action after cleanup");
+                try { lease.close(); require(HomeActions.busy(), "old callback cannot release other ownership even with same id"); }
+                finally { next.close(); }
                 boolean sent = !scenario.equals("before-send");
                 require(opened[0].writes == (sent ? 1 : 0) && DailyCleaning.available(c,fixtureDay) != sent
                         && !ProgressBus.claimSend(c,id), "one send and correct quota, no repeat: " + scenario);

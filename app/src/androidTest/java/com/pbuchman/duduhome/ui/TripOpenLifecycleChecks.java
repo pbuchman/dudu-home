@@ -25,7 +25,7 @@ public final class TripOpenLifecycleChecks {
         MainActivity[] current = {original};
         try {
             i.runOnMainSync(() -> {
-                need(HomeActions.begin(), "lock held by synthetic existing action");
+                need(com.pbuchman.duduhome.SyntheticActionLock.begin(), "lock held by synthetic existing action");
                 protectedWork[0] = true;
                 original.findViewById(R.id.where_am_i_button).performClick();
                 need(flag(original, "openTripPending"), "manual passive request waits behind active action");
@@ -49,7 +49,7 @@ public final class TripOpenLifecycleChecks {
                 network[0].onLost(null);
                 network[0].onAvailable(null);
                 invoke(menu, "showRoborockSetup", new Class<?>[]{boolean.class}, false);
-                HomeActions.end(); protectedWork[0] = false;
+                com.pbuchman.duduhome.SyntheticActionLock.end(); protectedWork[0] = false;
             });
             i.waitForIdleSync();
             need(monitor.getHits() == 0, "form continues to block passive opening after actual cleanup");
@@ -98,19 +98,19 @@ public final class TripOpenLifecycleChecks {
                     && after.millis() == before.millis() && after.meters() == before.meters(),
                     "passive opening never changes trip state or GPS totals");
             i.runOnMainSync(() -> {
-                need(HomeActions.begin(), "protect independent fake action while testing Back");
+                need(com.pbuchman.duduhome.SyntheticActionLock.begin(), "protect independent fake action while testing Back");
                 protectedWork[0] = true;
                 menu.onNewIntent(TripPresentation.open(c));
                 need(flag(menu, "openTripPending"), "a pending request exists before closing the menu");
                 menu.onBackPressed();
                 need(menu.isFinishing() && !flag(menu, "openTripPending") && HomeActions.busy(),
                         "Back discards only the passive request, not the running action");
-                HomeActions.end(); protectedWork[0] = false;
+                com.pbuchman.duduhome.SyntheticActionLock.end(); protectedWork[0] = false;
             });
         } finally {
             i.removeMonitor(monitor);
             i.runOnMainSync(() -> {
-                if (protectedWork[0]) HomeActions.end();
+                if (protectedWork[0]) com.pbuchman.duduhome.SyntheticActionLock.end();
                 if (!current[0].isDestroyed()) current[0].finish();
             });
             i.waitForIdleSync();

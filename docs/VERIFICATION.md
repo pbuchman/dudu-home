@@ -1,5 +1,12 @@
 # Verification ledger
 
+## Shared action ownership checks (source maintenance)
+
+Synthetic executor ordering covers repeated/stale cleanup, alternate manual/automatic
+admission and an Activity destroyed while the transport is still held. Only its owning
+`ActionLease` can release it. Existing Binder, cooldown and cleanup checks remain in place
+without simulating SYU or making a physical call. No new firmware acceptance is implied.
+
 ## Routine execution boundary checks (source maintenance)
 
 The synthetic HTTPS transport checks an unsent rollover/expiry, an admitted unknown result,

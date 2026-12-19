@@ -21,7 +21,7 @@ final class GatePriorityChecks {
                 check(session.available() && session.available(JourneySession.Target.SPOTIFY),
                         "gate context must not reserve or expire media before the call");
                 check(!runtime.allowsMotionDetection(),"no generic progress before gate");
-                check(HomeActions.begin(),"fake call lock");
+                check(com.pbuchman.duduhome.SyntheticActionLock.begin(),"fake call lock");
                 long attempt = ProgressBus.requestManual(context, DetectionProgress.Kind.DEPARTURE);
                 ProgressBus.update(context, attempt, DetectionProgress.Phase.STARTED, DetectionProgress.Reason.NONE);
                 check(ProgressBus.claimSend(context, attempt), "synthetic manual call admission");
@@ -29,7 +29,7 @@ final class GatePriorityChecks {
                 success.run();
                 ProgressBus.update(context, attempt, DetectionProgress.Phase.SUCCEEDED, DetectionProgress.Reason.NONE);
                 check(!runtime.allowsMotionDetection(),"success still waits for executor cleanup");
-                HomeActions.end();
+                com.pbuchman.duduhome.SyntheticActionLock.end();
                 check(runtime.allowsMotionDetection(),"call completion releases motion after cleanup");
                 runtime.motion();
                 check(session.available() && session.available(JourneySession.Target.SPOTIFY),
@@ -50,7 +50,7 @@ final class GatePriorityChecks {
                 runtime.gateArea(UNKNOWN,0);
                 check(!runtime.allowsMotionDetection(),"missing location proof blocks");
             } finally {
-                runtime.close(); HomeActions.end(); prefs.edit().clear().commit();
+                runtime.close(); com.pbuchman.duduhome.SyntheticActionLock.end(); prefs.edit().clear().commit();
             }
         });
     }

@@ -5,7 +5,9 @@
 > The IPC protocol below is preserved in `0.2.0-local`. The current menu, setup and background
 > service extend the original baseline; see [functional contract](FUNCTIONAL.md) and
 > [Roborock architecture](ROBOROCK.md). A cleanup notification now releases the shared action
-> lease only after Binder cleanup; dial/hangup protocol and safety rules are unchanged.
+> lease only after Binder cleanup; the callback closes its own `ActionLease`. A stale
+> callback cannot release a newer action. The coordinator's own process lock, dial/hangup
+> protocol and safety rules are unchanged.
 
 The independent [Where am I module](WHERE_AM_I.md) reuses the location service; it does not
 change the calling IPC, callbacks, reservation or hangup rules below.

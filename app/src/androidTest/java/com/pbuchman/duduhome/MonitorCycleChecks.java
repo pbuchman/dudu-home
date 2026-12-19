@@ -82,7 +82,7 @@ final class MonitorCycleChecks {
                 // Production enqueue adapter, while a synthetic executor owns the shared lock.
                 var daily = context.getSharedPreferences("daily_cleaning", 0);
                 check(daily.edit().clear().commit(), "isolated daily quota");
-                check(HomeActions.begin(), "synthetic executor ownership");
+                check(com.pbuchman.duduhome.SyntheticActionLock.begin(), "synthetic executor ownership");
                 AutomationRuntime waiting = new AutomationRuntime(context);
                 waiting.home(HomeEvent.OUTBOUND_CHECKPOINT);
                 AutomationCoordinator waitingQueue = (AutomationCoordinator)get(waiting,"queue");
@@ -98,7 +98,7 @@ final class MonitorCycleChecks {
                 check(DailyCleaning.available(context,DailyCleaning.day()) &&
                         ((AutomationCoordinator)get(replacement,"queue")).next(now,true,true)==null,
                         "new runtime never replays pending commands");
-                replacement.close(); HomeActions.end();
+                replacement.close(); com.pbuchman.duduhome.SyntheticActionLock.end();
                 check(daily.edit().clear().commit(), "daily test cleanup");
                 ((java.util.concurrent.ExecutorService)get(old,"cycleReader")).shutdownNow();
                 ((java.util.concurrent.ExecutorService)get(current,"cycleReader")).shutdownNow();
