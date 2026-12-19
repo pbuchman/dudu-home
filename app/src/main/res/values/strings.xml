@@ -104,6 +104,7 @@
     <string name="navigation_import_failed">Nie udało się wczytać miejsc. Sprawdź plik JSON. Poprzednia konfiguracja została zachowana.</string>
     <string name="navigation_invalid">Nie można odczytać miejsc. Wczytaj poprawny plik konfiguracji.</string>
     <string name="navigation_loading">Wczytywanie miejsc…</string>
+    <string name="navigation_import_interrupted">Import przerwany. Wybierz plik ponownie.</string>
     <string name="navigation_picker_missing">Na urządzeniu brakuje aplikacji do wyboru plików.</string>
     <string name="navigation_maps_missing">Google Maps nie jest zainstalowane lub jest wyłączone.</string>
     <string name="navigation_launch_failed">Nie udało się uruchomić Google Maps.</string>
