@@ -70,6 +70,11 @@ public final class SafetyChecks extends Instrumentation {
                 result.putString("result", "PASS: synthetic gallery captured, no external actions");
                 finish(Activity.RESULT_OK, result); return;
             }
+            if ("true".equals(arguments.getString("roborockCancellation"))) {
+                com.pbuchman.duduhome.roborock.RoborockCancellationUiChecks.run(this);
+                result.putString("result", "PASS: real Activity Roborock cancellation with in-memory HTTPS");
+                finish(Activity.RESULT_OK, result); return;
+            }
             ActionLeaseChecks.run();
             SharedPreferences prefs = getTargetContext().getSharedPreferences("gate_settings", 0);
             require(prefs.edit().clear().commit(), "clear test settings");
@@ -152,6 +157,7 @@ public final class SafetyChecks extends Instrumentation {
             TripUiChecks.run(this);
             com.pbuchman.duduhome.ui.TripOpenLifecycleChecks.run(this);
             store.reserveDial();
+            com.pbuchman.duduhome.roborock.RoborockCancellationUiChecks.run(this);
             result.putString("result", "PASS: gate safety, Roborock, navigation, progress overlay/menu, no-focus/bounded-touch, compact street rows, cancellation, stale generation, token expiry without dial, bounded diagnostics; no real robot or DUDU IPC");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {

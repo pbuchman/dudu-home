@@ -768,15 +768,29 @@ public final class MainActivity extends Activity {
         statusTitle.setText(currentAction == HomeAction.MOP ? R.string.mop_starting : R.string.cleaning_starting);
         statusDescription.setText(R.string.cleaning_description);
         detachRoutinePresentation();
-        routineExecution = new RoutineExecution(application, mode, attempt, selected,
+        RoutineExecution execution = new RoutineExecution(application, mode, attempt, selected,
                 () -> ProgressBus.claimSend(application, attempt), () -> store.reject(credentials), lease::close);
-        routineExecution.start(new RoutineExecution.Presentation() {
-            private boolean current() { return generation == uiGeneration && !isFinishing() && !isDestroyed(); }
-            @Override public void result(RoutineOutcome outcome) {
-                if (current()) renderCleaningResult(outcome);
+        routineExecution = execution;
+        execution.start(new RoutineExecution.Presentation() {
+            private Integer cancellingGeneration;
+            private boolean current(int expectedGeneration) {
+                return routineExecution == execution && actionAttempt == attempt && expectedGeneration == uiGeneration
+                        && !isFinishing() && !isDestroyed();
             }
-            @Override public void cancelling() { if (current()) showCancelling(attempt); }
-            @Override public void cancelled() { if (current()) showCancelled(attempt); }
+            @Override public void result(RoutineOutcome outcome) {
+                if (current(generation)) renderCleaningResult(outcome);
+            }
+            @Override public void cancelling() {
+                if (!current(generation)) return;
+                showCancelling(attempt);
+                // Ordinary results are now stale; only this execution may finish cancellation.
+                cancellingGeneration = uiGeneration;
+            }
+            @Override public void cancelled() {
+                if (cancellingGeneration == null || !current(cancellingGeneration)) return;
+                detachRoutinePresentation();
+                showCancelled(attempt);
+            }
         });
     }
 

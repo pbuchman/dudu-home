@@ -30,7 +30,7 @@ import org.json.JSONObject;
 
 /** Synthetic fixtures only. All transport is in-memory: this never contacts a robot. */
 public final class RoborockChecks {
-    private static final String FIXTURE = "{\"schema_version\":1,\"api_base_url\":\"https://api-eu.roborock.com\","
+    static final String FIXTURE = "{\"schema_version\":1,\"api_base_url\":\"https://api-eu.roborock.com\","
             + "\"routine_id\":7,\"routine_name\":\"Full Cleaning\","
             + "\"auth\":{\"u\":\"example-user\",\"s\":\"example-session\",\"h\":\"example-secret\"}}";
     public static void run(Instrumentation i) throws Exception {
@@ -430,7 +430,7 @@ public final class RoborockChecks {
         } catch (Exception e) { throw new AssertionError(e); }
     }
     private static void require(boolean value, String label) { if (!value) throw new AssertionError(label); }
-    private static final class FakeConnection extends HttpsURLConnection {
+    static class FakeConnection extends HttpsURLConnection {
         int status = 200, writes; boolean disconnected,failResponse; Thread disconnectedBy;
         Runnable beforeWrite=() -> { }, beforeResponse=() -> { }; String body = "{\"success\":true}";
         FakeConnection(URL url) { super(url); }
