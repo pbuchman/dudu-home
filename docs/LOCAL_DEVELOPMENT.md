@@ -12,6 +12,17 @@ view is never a substitute for releasing its transport's `ActionLease` at cleanu
 fixture. The emulator gallery command builds the standard APK and creates a temporary fixture
 APK for the speed views. [Release notes](RELEASE_1_5_1.md) · [Gallery and reproduction](UI_GALLERY.md).
 
+The final SafetyChecks fixture also exercises actual Roborock cancellation in MainActivity.
+To isolate it, use a dedicated offline API 36 emulator in landscape (1280 × 720, 160 dpi).
+After installing the debug and test APKs on the clean emulator, run:
+
+```sh
+adb -s "$DUDU_EMULATOR_SERIAL" shell am instrument -w -e roborockCancellation true \
+  com.pbuchman.duduhome.test/com.pbuchman.duduhome.SafetyChecks
+```
+
+Only the test process intercepts HTTPS. The fixture has no physical-device acceptance scope.
+
 ## Manual internet speed test, local 1.5.1-rc2 / code 37
 
 The speed test uses the MIT-licensed Cloudflare speedtest 1.17.0 ESM distribution

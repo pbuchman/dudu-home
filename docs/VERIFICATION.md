@@ -1,5 +1,21 @@
 # Verification ledger
 
+## Roborock cancellation presentation (source maintenance)
+
+In the standard SafetyChecks suite, the same offline API 36 instrumentation exercises
+real MainActivity controls and an in-memory HTTPS connection. At baseline `3ee4cb9`,
+the worker released the lease but manual Cleaning and Mop kept showing the cancelling
+screen, with no menu or Back exit after four seconds. The background automatic screen
+also remained visible. Only the destroyed-Activity case passed at baseline (1/7).
+
+After the fix all seven cases pass at 1280 × 720, 160 dpi: manual Cleaning and Mop keep
+the lease while cleanup is blocked, then show one terminal update, return to the menu
+and allow system Back. Automatic cancellation before/after admission verifies zero/one
+POST and unused/retained Warsaw quota respectively. Automation-only screens close and
+an already open menu returns. A cancelled attempt whose worker has already cleaned up,
+duplicate/stale callbacks and actual Activity destruction do not affect a newer attempt
+or release the lease early. No robot, physical radio or firmware is part of these checks.
+
 ## Shared action ownership checks (source maintenance)
 
 Synthetic executor ordering covers repeated/stale cleanup, alternate manual/automatic

@@ -122,6 +122,9 @@ transport cleanup; only the executor holding that process-local `ActionLease` re
 shared exclusion when its own cleanup finishes. Repeated or late cleanup cannot release a
 newer attempt. No timeout or disappearing Activity substitutes for cleanup. If overlays are
 unavailable, a silent ongoing notification supplies the same immutable explicit service action.
+For Cleaning and Mop, cancellation invalidates ordinary result callbacks, but the same
+attached execution and attempt may still complete cancellation after cleanup. The terminal
+message is shown once; afterward the open menu returns, or an automation-only screen closes.
 
 Before external sending, user cancellation drops the pending steps without consuming limits.
 RC4 keeps private diagnostic evidence of that attempt; cancellation blocks only the current
