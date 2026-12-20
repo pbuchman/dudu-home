@@ -133,9 +133,13 @@ document picker. Dudu Home reads only that selected document, validates it off t
 and saves an atomic private copy in `no_backup/navigation.json`. It does not retain a document
 permission or watch the original file. Editing the source file requires importing again.
 Cancel, invalid input or a failed write leaves the previous destinations intact. If Android
-recreates the screen during a read, it shows one interruption notice and asks for a fresh
-file choice. Only an interruption flag is saved, never a document URI or its contents.
-A late result from the closed screen cannot replace the previous or newly selected list.
+saves the screen state before the import has been committed, a completed read waits in memory.
+When the same screen resumes, it can commit that result once. If Android destroys the screen
+instead, the pending result is discarded, the previous destinations remain, and the restored
+screen shows one interruption notice so the user can choose the file again. A successful
+write before the snapshot does not report interruption. Screen state holds only an import
+flag, never the document URI or contents. A late result from a closed screen or an older
+selection cannot replace a newer choice.
 Import never starts navigation, calls the gate, cleans, resets the daily quota or rearms
 media automation.
 

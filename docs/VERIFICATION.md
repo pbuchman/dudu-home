@@ -1,5 +1,22 @@
 # Verification ledger
 
+## Navigation import and saved screen state (source maintenance)
+
+NavigationImportChecks uses the actual MainActivity admission predicate, a controlled read
+queue and a fresh NavigationStore read. On `18c1275`, saving panel state, then completing
+and handling the read before destruction, wrote the new list and still showed one lost-import
+notice on restoration. The same-instance path wrote before resume, and a delayed older result
+could overwrite a newer selection.
+
+The fixed standard suite exercises seven cases: completion between save and destruction
+retains the old list and reports one interruption; same-instance resume commits once with one
+success; completion before save restores without an interruption; a retry survives a detached
+old result; an older result cannot overwrite a newer selection; cancellation is silent; and
+invalid input reports one failure without altering storage. Repeated resumes do not duplicate
+feedback. The check asserts that the Bundle carries no URI or contents and that no external
+navigation is attempted. These are panel lifecycle events on an offline API 36 emulator, not
+forced process death or physical-radio acceptance.
+
 ## Roborock cancellation presentation (source maintenance)
 
 In the standard SafetyChecks suite, the same offline API 36 instrumentation exercises

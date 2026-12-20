@@ -38,6 +38,9 @@ final class NavigationPanel {
     private final java.util.function.IntConsumer importFeedback;
     private ConnectivityManager.NetworkCallback networkCallback;
     private boolean picking, reading, launching, interruptedImport, destroyed;
+    private boolean stateSaved;
+    private long importGeneration;
+    private Runnable deferredImport;
     private Dialog selector;
     private int selectedSlot = -1, restoreSlot = -1;
     NavigationPanel(Activity activity, java.util.function.BooleanSupplier allowed, Bundle saved) {
@@ -64,17 +67,24 @@ final class NavigationPanel {
     }
     boolean busy() { return picking || reading || selector != null; }
     void saveState(Bundle state) {
+        // The restored snapshot cannot observe a later commit from this instance.
+        stateSaved = true;
         state.putBoolean("navigation_picker", picking);
         state.putInt("navigation_selector", selectedSlot);
         state.putBoolean("navigation_import_interrupted", reading || interruptedImport);
     }
     void destroy() {
         destroyed = true;
+        deferredImport = null;
         paused();
         if (selector != null) selector.dismiss();
     }
     void resumed() {
         launching = false;
+        stateSaved = false;
+        Runnable pending = deferredImport;
+        deferredImport = null;
+        if (pending != null) pending.run();
         if (interruptedImport) {
             interruptedImport = false;
             importFeedback.accept(R.string.navigation_import_interrupted);
@@ -435,12 +445,15 @@ final class NavigationPanel {
     }
     boolean result(int request, int result, Intent data) {
         if (request != PICK_DOCUMENT) return false;
+        if (destroyed) return true;
         picking = false;
         if (result != Activity.RESULT_OK || data == null || data.getData() == null) {
             HomeActions.schedulingChanged(); return true;
         }
         if (!allowed.getAsBoolean()) { HomeActions.schedulingChanged(); return true; }
-        reading = true; toast(R.string.navigation_loading); HomeActions.schedulingChanged();
+        long generation = ++importGeneration;
+        deferredImport = null;
+        reading = true; importFeedback.accept(R.string.navigation_loading); HomeActions.schedulingChanged();
         android.net.Uri uri = data.getData();
         // Read on a worker. No persistent URI grant, permission to broad storage, or URI logging.
         documents.execute(() -> {
@@ -449,18 +462,24 @@ final class NavigationPanel {
                 parsed = NavigationStore.readDocument(input);
             } catch (Exception ignored) { /* Only the fixed user-facing error is exposed. */ }
             NavigationConfig document = parsed;
-            activity.runOnUiThread(() -> {
-                reading = false;
-                if (destroyed || activity.isDestroyed() || activity.isFinishing()) return;
-                try {
-                    if (document == null || !allowed.getAsBoolean()) throw new java.io.IOException();
-                    new NavigationStore(activity).save(document);
-                    render(); toast(R.string.navigation_imported);
-                } catch (Exception ignored) { toast(R.string.navigation_import_failed); }
-                HomeActions.schedulingChanged();
-            });
+            activity.runOnUiThread(() -> finishImport(generation, document));
         });
         return true;
+    }
+    private void finishImport(long generation, NavigationConfig document) {
+        if (generation != importGeneration || destroyed || activity.isDestroyed() || activity.isFinishing()) return;
+        if (stateSaved) {
+            // Retain only the parsed result, never its URI. Destroy discards it; resume may commit it.
+            deferredImport = () -> finishImport(generation, document);
+            return;
+        }
+        reading = false;
+        try {
+            if (document == null || !allowed.getAsBoolean()) throw new java.io.IOException();
+            new NavigationStore(activity).save(document);
+            render(); importFeedback.accept(R.string.navigation_imported);
+        } catch (Exception ignored) { importFeedback.accept(R.string.navigation_import_failed); }
+        HomeActions.schedulingChanged();
     }
     private int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
     private void toast(int text) { Toast.makeText(activity, text, Toast.LENGTH_LONG).show(); }

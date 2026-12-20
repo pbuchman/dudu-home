@@ -70,6 +70,13 @@ public final class SafetyChecks extends Instrumentation {
                 result.putString("result", "PASS: synthetic gallery captured, no external actions");
                 finish(Activity.RESULT_OK, result); return;
             }
+            if ("true".equals(arguments.getString("navigationImport"))) {
+                GateNumberStore fixture = new GateNumberStore(getTargetContext());
+                require(fixture.read() == null && fixture.save("000000000"), "fresh synthetic navigation fixture");
+                com.pbuchman.duduhome.ui.NavigationImportChecks.run(this);
+                result.putString("result", "PASS: navigation import storage and lifecycle feedback");
+                finish(Activity.RESULT_OK, result); return;
+            }
             if ("true".equals(arguments.getString("roborockCancellation"))) {
                 com.pbuchman.duduhome.roborock.RoborockCancellationUiChecks.run(this);
                 result.putString("result", "PASS: real Activity Roborock cancellation with in-memory HTTPS");
