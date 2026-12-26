@@ -4,14 +4,13 @@
 
 The Gdzie jestem overlay belongs to the existing monitor but has a separate presentation
 controller. Any visible automation progress, protected MainActivity screen, pending home action
-or execution hides it. The measurement session continues. Its bounded window wraps long street names and receives
-taps without focus; the automation banner receives cancellation touches within its own bounds. Tapping the location
+or execution hides it. The measurement session continues. Its bounded window shows up to two street rows and receives
+taps without focus. The automation banner receives cancellation touches within its own bounds. Tapping the location
 notification during a protected action defers opening until the menu is safe. See [trip UI](WHERE_AM_I.md).
 
 
-Local presentation candidate `1.4.0-rc4-local-layout`, versionCode 31; frozen integration baseline is code 30; the original progress baseline was `911d18b`. Java 17, native Views/XML,
-no added runtime libraries, map editor, exporter, menu redesign or executor architecture.
-Physical acceptance is separate from the local checks described here.
+See [Material 3](MATERIAL.md) for shared presentation rules and the
+[verification ledger](VERIFICATION.md) for version-specific measurements.
 
 ## Presentation
 
@@ -40,25 +39,25 @@ remain owned by Android or the vendor launcher.
 
 | Detection | Title | Detail | Evidence |
 |---|---|---|---|
-| Departure | Wyjazd z domu | Potwierdzam ruch | Qualified continuous movement in any direction / 3 s requirement |
+| Departure | Wyjazd z domu | Potwierdzam 3 sekundy ruchu | Qualified continuous movement in any direction / 3 s requirement |
 | Return before turn | Powrót do domu | Sprawdzam trasę powrotu | Supported road approach, reducing distance to junction |
 | Return after turn | Powrót do domu | Potwierdzam dojazd do bramy | Junction sequence plus inward movement, then inbound checkpoint |
-| Cleaning | Pełne sprzątanie | Oczekiwanie na wykonanie | Independent continuation after successful automatic departure; no detection countdown |
+| Cleaning waiting for priority | Pełne sprzątanie | Czekam na zakończenie wcześniejszego zadania lub zamknięcie menu | Independent continuation after successful automatic departure; no detection countdown |
 | Media startup | Rozpoczęcie jazdy | Potwierdzam jazdę | Minimum of qualified duration and displacement requirements |
 
 Return fills 0-30% as junction distance reduces from the existing 300 m approach boundary to
 35 m. The inward stage fills 30-95% from junction-to-checkpoint distance down to the existing
 35 m trigger radius, clamped to that range. These are geometric stages, not time remaining,
-probability or intent. Only the unchanged return event produces 100% and immediate dispatch.
+probability or intent. Only a recognized return produces 100% and offers the event to the scheduler.
 A traffic stop holds observed fill; departing the route cancels. Late GPS starts at the actual
-stage rather than replaying a fictitious approach. Cleaning still uses the half-fill sequence.
+stage rather than replaying a fictitious approach. Cleaning has no route-based fill or checkpoint command.
 Departure starts with a good fix in its qualified parking opportunity and fills from three
 seconds of continuous movement in any direction; it has no direction/displacement gate or
 initial five-second stop. Bad fixes, a stop or a gap over two seconds reset the candidate.
 They preserve this cycle's established parking baseline, so fresh movement can restart
 within 85 m without returning inside 45 m. A first good cycle fix outside parking and
 pre-send cancellation still require their qualified new baseline.
-Generic navigation detection uses the existing 10 s requirement. RC5 automatic departure
+Generic media detection uses the [motion thresholds](AUTOMATION_SEQUENCE.md). Automatic departure
 continuation enters the ordinary cancellable WAITING group after gate-call success, without
 another motion countdown. Gate cleanup/result UI still wins; cancellation also suppresses
 continuation before queue creation. All fill values
@@ -72,14 +71,14 @@ and still await transport cleanup. WAITING has no progress fill.
 Yanosik request results last 2 s and do not claim a running service or warning display.
 Fresh notification presence prevents reopening a working Yanosik; unknown status skips it.
 Spotify follows after the launch allowance, with startup/resume messages and a 2 s result.
-Only local PLAYING produces playback success. No additional HOME request is made in 0.5.6.
-See AUTOMATION_SEQUENCE for queue deadlines, reservations and presentation priority.
+Only local PLAYING produces playback success. There is no HOME request.
+See [ordered automation](AUTOMATION_SEQUENCE.md) for deadlines, reservations and priority.
 
 ## Communication and ownership
 
 `GPS evaluation -> DetectionProgress -> ProgressBus/ProgressModel -> one banner host`
 
-`existing event -> HomeActions -> existing executor -> correlated action outcome`
+`gate event -> AutomationRuntime -> AutomationCoordinator -> HomeActions -> executor -> correlated outcome`
 
 - Immutable DetectionProgress: kind, detector-local run ID, phase, fill, monotonic validity
   and cancellation category, plus Stage NONE/APPROACHING_JUNCTION/APPROACHING_GATE. Stage survives
@@ -93,13 +92,13 @@ See AUTOMATION_SEQUENCE for queue deadlines, reservations and presentation prior
 - ProgressBus serializes delivery on the main thread, posting worker outcomes there. Old
   generations, older evidence IDs/timestamps, backwards action states and repeated terminal
   results are ignored. Observer failure cannot prevent action handling.
-- Phases distinguish CANDIDATE, CONFIRMED, CANCELLED, REQUESTED, ACCEPTED, STARTED, CANCELLING, SKIPPED,
+- Phases distinguish CANDIDATE, CONFIRMED, CANCELLED, REQUESTED, WAITING, ACCEPTED, STARTED, CANCELLING, SKIPPED,
   SUCCEEDED, ERROR and UNKNOWN. Executor success means its existing protocol result, never
   physical gate/robot observation. UNKNOWN preserves transport/lifecycle uncertainty.
 - Reading, subscribing, recreating a menu or redelivering a snapshot never sends a command.
   Neither progress nor actions are restored from the journal after process restart.
 
-HomeActions creates an attempt before checking existing guards. Pending reservations remain
+AutomationRuntime creates the automatic attempt before HomeActions checks final UI guards. Pending reservations remain
 in RAM; actual external execution commits its durable reservation immediately before sending.
 Automatic cleaning uses SEND_ONLY: all unsent skips/failures/expiry leave quota available.
 Other action kinds retain their existing conservative reservation policy. DISPATCH remains intent, not proof of execution. Valid token
@@ -192,7 +191,9 @@ it is not uploaded automatically. See DIAGNOSTIC_JOURNALS.md for durability and 
 
 - `python3 scripts/check-progress.py`: pure state checks and comparison against pre-UI source
   for 20,000 home and 20,000 motion samples. Requires Git history with 911d18b. Optional private
-  TSV arguments compare recorded routes without printing coordinates or paths.
+  TSV arguments compare recorded routes without printing coordinates or paths. The comparison
+  excludes DEPARTURE_STARTED and its flag because those rules changed. The detector suite
+  below covers current departures.
 - `bash scripts/check-detector.sh`: retained departure/alternate parking, north/east return,
   through-road/reversal negatives, bad fixes, sustained motion and action-count checks.
 - `scripts/run-emulator-check.sh`: retained gate/Roborock/navigation safety, host switching,
@@ -201,11 +202,6 @@ it is not uploaded automatically. See DIAGNOSTIC_JOURNALS.md for durability and 
 - Synthetic screenshots are generated in ignored build/ui-checks. Reviewed copies belong in
   docs/images. The action screenshot is a renderer preview, without a call or HTTP request.
 
-Historical hardware update at this milestone: 0.5.4/code 11 was the last verified installation. Existing-Yanosik skip,
-automatic desktop return after 10 s and actual warning overlays passed. Version 0.5.5 adds
-typed cycle observations: baseline establishment never resets UI; only a verified increase
-resets old progress. Its installation/first-wake test remains pending, as do early/inward
-return presentation and remaining outbound/cleaning acceptance checks.
-Verify real warning-overlay behavior, menu restoration and no duplicate
-banner/actions. Do not repeat calibration without a specific evidence gap. Local success
-does not establish physical acceptance or manufacturer wake recovery.
+Real warning overlays, menu restoration and duplicate suppression must be checked
+on the target build. The [release checklist](RELEASE_READINESS.md) separates earlier
+observations from outstanding firmware, cancellation and repeated wake checks.

@@ -1,6 +1,6 @@
 # Passive radio power observations
 
-The existing `HomeMonitorService` owns a separate passive observer. It binds only the
+The existing `HomeMonitorService` owns a [passive observer](../app/src/main/java/com/pbuchman/duduhome/startup/RadioPowerObserver.java). It binds only the
 Toolkit service and obtains module **0**, then registers callback **50** (candidate ACC)
 and **1** (candidate MCU state). Module 0 exposes only register transaction 3 and unregister
 transaction 4 in this adapter. Toolkit transaction 1 obtains the module; the observer has
@@ -37,7 +37,7 @@ The first snapshot is evidence starting at its receipt, never a retrospective tr
 There is no production profile bundled with the APK. After physical testing has independently
 proved the meaning of both states for the exact installed firmware, an operator may install
 `radio-power-profile.json` in private no-backup app storage. This task does not install one.
-The format is strict and fails back to diagnostic UNKNOWN on invalid data:
+[The Android parser](../app/src/main/java/com/pbuchman/duduhome/trip/RadioProfile.java) accepts 1 to 16 unique raw pairs. Invalid data restores diagnostic UNKNOWN.
 
 ```json
 {
@@ -56,8 +56,9 @@ The format is strict and fails back to diagnostic UNKNOWN on invalid data:
 These pairs are invented schema examples, **not an approved mapping**. Every mapping needs
 both integer raw states; null values and unmapped pairs remain UNKNOWN. Give each audited
 mapping a new immutable profile ID and retain its physical evidence under `validation_id`.
-The Home Dev registry independently needs the same profile ID, firmware ID and exact raw
-pairs with its own audit record. An APK-supplied profile name never grants server trust.
+The [server registry](../routebook/contract/CONTRACT.md#radio-observations-v2-and-corrected-car-time-additive)
+independently needs the same profile ID, firmware ID and exact raw pairs with
+its own audit record. It requires both states and lowercase state names. An APK-supplied profile name never grants server trust.
 Removing the private file restores diagnostic-only behavior on the next service start.
 
 `firmware_id` is `sha256:` followed by lowercase SHA-256 of these exact UTF-8 bytes:
@@ -110,8 +111,9 @@ cannot starve the backlog. A GPS or power HTTP error cannot block the other uplo
 Lost/invalid responses retain immutable events. A fully validated accepted/duplicate result
 deletes only its event; a rejected result quarantines only that event. v2 rejects use
 `invalid_observation` or `event_conflict`. No request body, coordinates or credential is logged.
-See the checked-in Routebook v2 contract for envelope and ACK details. An old APK can reopen
-its unchanged v1 GPS queue after rollback and simply ignores the separate power database.
+See [synthetic envelopes and ACKs](../routebook/contract/radio-observations-examples.json).
+Older readers can still open the unchanged GPS schema. This compatibility
+property does not authorize an APK downgrade on the radio.
 
 Pure checks cover trust/profile binding, debounce, motion contradiction, GPS qualification,
 expiry, epoch, pause/reset boundaries and restart. Emulator-only instrumentation covers

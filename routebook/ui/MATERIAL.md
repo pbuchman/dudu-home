@@ -73,7 +73,8 @@ Components below are named imports from [src/material.tsx](src/material.tsx). Te
 
 ## Verification
 
-Node 22 or newer and the checked-in workspace lock. From `routebook`:
+Use the [supported Node version](../README.md#run-the-synthetic-console) and
+the checked-in workspace lock. Run these commands from `routebook`.
 
 ```sh
 npm ci

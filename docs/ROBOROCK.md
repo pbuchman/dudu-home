@@ -5,9 +5,10 @@
 | Element | Odpowiedzialność |
 |---|---|
 | `HomeDetector` | Czysta logika GPS w lokalnych metrach; zwraca zdarzenia, nie wykonuje akcji |
-| `HomeMonitorService` | Pomiar GPS, odzyskiwanie subskrypcji, trwały zapis zużytych zdarzeń przed dispatch |
+| `HomeMonitorService` | Pomiar GPS, odzyskiwanie subskrypcji i obsługa stanu detektora |
+| `AutomationRuntime` / `ProgressBus` | Kolejka, anulowanie, kontrola dopuszczenia wysyłki i rezerwacje |
 | `HomeActions` / `HomeAction` | Przypisanie zdarzenie → akcja, wspólna blokada, krótkotrwały wewnętrzny token UI |
-| `DailyCleaning` | Synchroniczna rezerwacja pierwszej automatycznej próby dnia |
+| `DailyCleaning` | Synchroniczna rezerwacja dnia przy dopuszczeniu automatycznej wysyłki |
 | `MainActivity` | Menu, formularze, pochodzenie akcji, postęp i prezentacja wyniku |
 | `GateCallCoordinator` | Niezmieniony bezpieczny wykonawca raw Binder/SYU |
 | `RoborockCredentials` | Walidacja i kanonizacja minimalnego pakietu |
@@ -38,7 +39,8 @@ jednorazowym etapem logowania, nie poświadczeniem do codziennych żądań. Czas
 należy odczytać z konkretnego emaila; nie jest terminem ważności zapisanej autoryzacji RRiot.
 
 Odrzucenie przez HTTP 401 lub `auth.err.invalid.token` w `msg`/`code` oznacza trwałe zablokowanie
-aktualnie użytego pakietu i formularz wymiany. Inny błąd 403, 429, 5xx czy nieznany JSON nie jest
+aktualnie użytego pakietu. Ręczna próba prowadzi do formularza wymiany, automatyczna
+pokazuje krótki komunikat bez formularza. Inny błąd 403, 429, 5xx czy nieznany JSON nie jest
 sam w sobie dowodem wygaśnięcia danych. Nie wykonujemy automatycznego logowania, ponawiania ani
 testu autoryzacji przy zapisie. Pakiet zastąpiony przez użytkownika nie może zostać oznaczony
 jako odrzucony przez spóźnioną odpowiedź dotyczącą poprzedniego pakietu.
@@ -116,7 +118,7 @@ produkcyjnego przed właścicielem/rootem urządzenia. Android backup i transfer
 ## Start i tło
 
 BOOT_COMPLETED i MY_PACKAGE_REPLACED mogą uruchomić usługę, jeśli konfiguracja i uprawnienia
-na to pozwalają. DUDU wake task powinien wskazywać `.HomeWakeActivity` - bez ekranu i bez akcji.
+na to pozwalają. DUDU wake task powinien wskazywać `.startup.HomeWakeActivity` - bez ekranu i bez akcji.
 `MainActivity` pozostaje wejściem menu. Watchdog GPS ma okres 15 s. Runtime evidence po
 przerwie jest czyszczone; trwale zużyte zdarzenia nie są odtwarzane jako nowe żądania.
 

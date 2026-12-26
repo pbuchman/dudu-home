@@ -372,7 +372,7 @@ Manifest nie deklaruje `CALL_PHONE`, `READ_PHONE_STATE`, `BLUETOOTH_CONNECT`,
 `BLUETOOTH_SCAN`, `BLUETOOTH_PRIVILEGED` ani `QUERY_ALL_PACKAGES`. Nie są potrzebne root,
 Shizuku, podpis systemowy ani instalacja `priv-app`.
 
-Wpis visibility wymagany dla połączeń to (aktualna wersja deklaruje dodatkowo pakiet Yanosika):
+Poniżej jest fragment wymagany dla połączeń. Pełny [manifest](../app/src/main/AndroidManifest.xml) deklaruje też widoczność Yanosika, Spotify, Map i aktywności pulpitu.
 
 ```xml
 <queries>
@@ -435,8 +435,7 @@ hangup -> idle` są potwierdzone na `260210`. Nadal pozostają otwarte:
 8. Czy OTA zmienia descriptory, transaction codes, komponenty, format callbacków albo
    wymagania permissions?
 
-Pierwszy test powinien zachować pełne `adb logcat -s DuduGate` od startu do błędu lub
-sukcesu. Przy problemie nie należy dodawać automatycznego drugiego dial.
+Zachowaj [prywatną diagnostykę](DIAGNOSTIC_JOURNALS.md) przed ponownym uruchomieniem. Nie publikuj surowych logów ani nie dodawaj automatycznego drugiego dial.
 
 ## Źródła
 
@@ -470,24 +469,11 @@ duration with Start/Pause/Reset on Android. Collector, ingestion and offline que
 unchanged. The local timer cannot reserve/rearm actions or infer an ignition event from a
 GPS gap. See WHERE_AM_I.md and RELEASE_1_4_0_RC2.md for continuity and persistence boundaries.
 
-## Normal local updates - October 18
+## Update boundary
 
-Computer-side updates preserve the existing raw Binder protocol and all admission/cooldown
-rules above. They validate the actual standalone SQLite map and supplied APK, observe idle,
-persist maintenance/install-verification and observe idle again before stopping the app.
-Normal replacement uses `install -r` with Package Manager signature enforcement; no APK/data
-backup, automatic rollback, downgrade or data clearing. Equal map hashes skip transfer; a
-changed/missing map directly overwrites the sole `places.sqlite` under the persistent block.
-Partial transfer or verification failure retains that block for explicit retry. No config
-rewrite disables automation during installation. Current operations and bounded artifact
-cleanup are in OPERATIONS.md; physical radio/wake acceptance was not performed for this change.
-
-October19 installer compatibility supersedes the direct-map-write path above. Existing Wispr
-adapter `ProbeReceiver` DUMP supplies redacted resource IDs/bounds without attaching a separate
-UIAutomation client. The installer validates connected/fresh/complete schema-1 snapshots and
-fails closed if unavailable. Passive trip smoke verifies structure only; all Dudu text is
-redacted. Running-app idle needs explicit action_busy=false, or verified process absence.
-Changed/missing maps are refused before writing: install-verification prevents actions but
-does not universally guard TripController/OfflinePlaces construction against process restart.
-Equal-map cleanup checks process absence. No claim of an enforced transfer-time file lock or
-new physical-radio acceptance follows from host tests.
+Use [operations](OPERATIONS.md) for a normal update. The installer uses a redacted
+probe and checks for idle before stopping the app. A service log alone cannot
+establish idle. Action admission guards do not lock SQLite readers, so the updater
+refuses a changed or missing map. See D23 and D24 in the [decision register](DECISIONS.md)
+for the superseded direct-write proposal. Use [migration](MIGRATION.md) only for
+the legacy package transition.

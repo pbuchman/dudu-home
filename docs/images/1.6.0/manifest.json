@@ -1,7 +1,7 @@
 {
-  "application_commit": "e88712bb8400fe1228ecd46ef3335f968560a4dc",
+  "application_commit": "0a5b2d050cc27432e14618188f9fa2c3734c17f3",
   "working_tree_changes": true,
-  "build_sources_sha256": "edd5ae386a4bfcab6220570c3dd5e14f30e979d6d96910449eca0308e1f75252",
+  "build_sources_sha256": "63b30a9c24632220c93bd520aaab38a8073c96fe59ff98e60a1fe9a8f7babc48",
   "version": "1.6.0",
   "version_code": 40,
   "capture_date": "2026-12-26",
@@ -17,7 +17,7 @@
   "builds": {
     "standard_debug": {
       "apk_sha256": "6540c1f38bcc7f811bf91bbe5fc50ae7078819441563f4be59b3f7acae31ebfc",
-      "instrumentation_apk_sha256": "95ca844f1d39e3245916811ab4aa00798e9c406d9ea398c4022d95a39b223029",
+      "instrumentation_apk_sha256": "f389e4b6335537e7ed4dfccb9ded197ddf789305593427b86a95d6c703d05d54",
       "notes": "Standard source build with synthetic navigation and renderer fixtures. Street frames use the map drawn by the test APK.",
       "files": [
         "home-speed.png",
@@ -28,8 +28,8 @@
       ]
     },
     "loopback_https_fixture_debug": {
-      "apk_sha256": "e07d4968ba0e8ea11160a7b04df5787b02d9bec7c682460b6501dbc7a3028a7c",
-      "instrumentation_apk_sha256": "82c66467269a3d0942752fa5fd3a3f9f4badf2942f0a10bd88fe2d805cbc0d28",
+      "apk_sha256": "21b9ca8ae5ef4c59e7a02c837d6fb3e73990c3d980f47451d9835bf605be5e0f",
+      "instrumentation_apk_sha256": "f389e4b6335537e7ed4dfccb9ded197ddf789305593427b86a95d6c703d05d54",
       "notes": "Same application source with emulator-only loopback TLS trust. Instrumentation labels local synthetic measurements in the provider field.",
       "files": [
         "speed-running.png",
@@ -47,12 +47,12 @@
     "street-full-after-tap.png"
   ],
   "file_sha256": {
-    "home-speed.png": "b66a687dcf30e739e43019d26d5550e56118b37856a892e99e8a107026cb6f21",
-    "speed-running.png": "1e08a99460ddceca28dde386abc81d33f0c862d77eb985859c7286745cb8d8e2",
-    "speed-result.png": "1234b9dd0b008950af7bd62c1a95cfd0f2f3a852392357f8b1b8c2a9c1e343e3",
-    "street-two-line.png": "b786cb291a1556979de93cc4c962bad9d27ab9199ea18f3cef50ffadbfb45335",
-    "street-marquee-a.png": "3f7388495269882718cdc973bcc62440c508e521ecbafc7533cb3f1e403b61da",
-    "street-marquee-b.png": "e160c54f0099be9741fd51990024c8d064c4005871c6ac2baee3aa26ee39d35c",
-    "street-full-after-tap.png": "efc2d4d028da46ecce989e65a3f193935149b5bd07af81998abde246945ab28a"
+    "home-speed.png": "ec8550fa85ed328bbd62c33ee81525ce2eb65b40e045e1b585c4d15a3816c987",
+    "speed-running.png": "1c0d336b38f96a0530791bd41e6f23c530ab80f1518aa8219c2a1470431992c5",
+    "speed-result.png": "62c35da761b5502e4076997f92ea1a81b3d943cada8836b1b6f452a45225f64c",
+    "street-two-line.png": "70513b961280cb6914c7370bb456ccbde86f107a97bf38d2098c25471b2ace2f",
+    "street-marquee-a.png": "459c8a89d773b4ce2ef2e4ec8557c9bbb56a9b4e0e0736a9c9ffd8c4135b37a7",
+    "street-marquee-b.png": "4bfd98aa41a1859945ac7dafce77bd97d2e02f023aaec8e3f3415d6373e99abd",
+    "street-full-after-tap.png": "861cb34d641adbaf98c2d0269f392bbd9098a54feebf0e7114dc2b22ccdc1701"
   }
 }

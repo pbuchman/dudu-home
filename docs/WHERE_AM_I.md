@@ -163,7 +163,8 @@ python3 -m venv /path/outside/git/map-tools
   --region Poland --data-date YYYY-MM-DD
 ```
 
-Use the actual source-data date. Keep source and output outside Git. The builder replaces its
+Use the actual source-data date. Keep source and output outside Git. Build new data in a
+separate working directory. Preserve the existing pack matching the installed radio. The builder replaces its
 one designated `places.sqlite` and emits no manifest or heading-audit sidecar. SQLite metadata
 contains source hashes, timestamp, licensing and policy; `road_heading_sources` stores source
 way/node/degree proof. OSM scratch is disposable and removed on completion/failure. Failed
@@ -209,10 +210,11 @@ incidence pass conservatively includes zero/missing edges and duplicate ways, wh
 reject support but cannot create an unproved continuation. Keep enough disk for the one map,
 node/incidence scratch and indexes. Do not overwrite the source.
 
-Private opt-in trace adds supported-heading count, the best candidate's heading source and
+The [default private place trace](DIAGNOSTIC_JOURNALS.md#private-place-decision-and-display-evidence) records supported-heading count, the best candidate's heading source and
 support length, and map generation. It retains the same bounded queue/files and privacy rules.
-This candidate needs an exact schema-3-pack replay, held-out route evidence and physical
-presentation/latency acceptance; synthetic geometry and score gains are not correctness labels.
+The [recorded replay](STREET_PANEL_ACCEPTANCE.md#retained-evidence-replay) compares
+display stability. Assessing raw match quality requires independent ground truth and
+physical tests of presentation and latency.
 
 Sources: [Geofabrik Poland](https://download.geofabrik.de/europe/poland.html),
 [OSM settlement model](https://wiki.openstreetmap.org/wiki/Key:place).
@@ -271,9 +273,7 @@ owner-only directory outside Git. Queue drops and write failures remain explicit
 row does not prove that a lookup/display transition did not occur. See the implementation
 acceptance matrix in [STREET_PANEL_ACCEPTANCE.md](STREET_PANEL_ACCEPTANCE.md).
 
-[Geoapify Free](https://www.geoapify.com/pricing/) is an alternative with 3000 credits/day
-(reverse geocoding uses one credit), but requires an account/key. It is not implemented or
-required by this version. Public Nominatim is deliberately excluded because of its
+Alternative keyed geocoders are outside this implementation. Public Nominatim is deliberately excluded because of its
 [vehicle-tracking and periodic-request restrictions](https://operations.osmfoundation.org/policies/nominatim/).
 
 ## Verification and diagnosis
@@ -290,13 +290,14 @@ The pure trip suite covers eleven minutes of stationary poor-accuracy observatio
 30-second and excessive gaps, stale/mock/order rejection, awake/sleep clocks, restart and
 100-hour formatting. Emulator instrumentation adds schema migration, atomic state/time/distance,
 queued reset work, stale resolver results, injected storage failures and Reset confirmation/cancel.
-The radio installer smoke check only opens/scrolls the passive screen, checks Start/Pauza, Reset and
-time text, and returns. It never touches a session control or changes the user's totals/state.
+The [normal radio installer](OPERATIONS.md) checks visible passive controls using
+redacted resource IDs and bounds. It cannot verify the labels or time text. It never
+presses a session control. An already active session can continue counting.
 
-Focused persistence regression (emulator serial only):
+After the [full emulator suite](LOCAL_DEVELOPMENT.md#android-emulator), use that same disposable AVD for the focused persistence regression.
 
 ```sh
-adb -s emulator-5554 shell am instrument -w -e tripSession true \
+adb -s "$DUDU_EMULATOR_SERIAL" shell am instrument -w -e tripSession true \
   com.pbuchman.duduhome.test/com.pbuchman.duduhome.SafetyChecks
 ```
 
@@ -306,16 +307,10 @@ covers offline lookup, uncertain settlements, Photon parsing/quota/backoff, life
 transitions without contacting the public endpoint. Gallery capture uses synthetic renderer
 snapshots and is not proof of driving, calls, robot movement or sound.
 
-The existing service supports read-only diagnostics:
-
-```sh
-adb -s DEVICE shell dumpsys activity service com.pbuchman.duduhome/.location.HomeMonitorService
-```
-
-It reports monitor registration, action-busy state, trip state, GPS freshness, map readiness and
-storage health. RC3 reports map schema, locality/street quality and source independently;
-`map=ready` alone does not prove schema-2 boundary coverage. It does not print positions,
-names, phone numbers or credentials.
+Use the [read-only collector](DIAGNOSTIC_JOURNALS.md) with an authorized device.
+The service reports monitor registration, action-busy state, trip state, GPS freshness,
+map readiness and storage health. Check map schema and locality/street quality and
+source independently. `map=ready` alone cannot prove boundary coverage.
 
 See [verification](VERIFICATION.md), [installation](OPERATIONS.md) and the
 [complete UI gallery](UI_GALLERY.md). Real route accuracy, radio background presentation and

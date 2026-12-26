@@ -1,6 +1,6 @@
 # Parking-tail correction: implementation and acceptance
 
-The approved extension keeps detailed analysis on Home Dev. The radio adds a passive
+[Routebook](ROUTEBOOK.md) computes corrections on the private backend. The radio adds a passive
 power observer, an independent event queue and a bounded gate for its manual session
 timer. It does not change GPS sampling, gate/robot/media actions or the v1 GPS protocol.
 Fuel costs and physical-radio installation are outside this delivery.
@@ -17,13 +17,16 @@ ACC OFF alone and a dark screen do not establish radio OFF: intentional waiting 
 the radio still operating counts. Unvalidated firmware signals remain diagnostic.
 All shipped profile registries start without an approved hardware interpretation.
 
-The observer records changes and fresh snapshots every thirty seconds. Evidence expires
+The [observer](RADIO_POWER.md) records changes and fresh snapshots every thirty seconds. Evidence expires
 after forty-five seconds and cannot cross an observer restart or connection loss.
 OFF requires three seconds of stable evidence, effective from the first OFF observation.
 Subtract only concurrent stationary GPS coverage: successive samples at most fifteen
 seconds apart, both speeds at most 0.7 m/s, accuracies at most 25 m and displacement at
 most 15 m. Movement contradicts OFF; missing speed does not confirm standstill.
 The first snapshot cannot reconstruct time before observation. New ON ends exclusion.
+Lost observations, a sequence gap, a boot or epoch change and invalid clock
+progression break continuity. Within an epoch the wall and monotonic deltas
+must both be positive and differ by no more than one second.
 
 ## Historical estimator
 
@@ -31,14 +34,17 @@ Without trusted radio observations for a candidate, all of these conditions are 
 
 - An existing observed stop lasts at least 270 and less than 330 seconds and ends its
   source segment. The next measured sample is at least 600 seconds later. For an open
-  archive tail, both the last measurement and its receipt must be at least 600 seconds old.
+  archive tail, both the last measurement and the latest receipt of **any**
+  candidate observation must be at least 600 seconds old. A simultaneous fix
+  from another segment at the end disqualifies the tail. A future next sample defers it.
 - At least forty samples; every speed is present and at most 0.7 m/s, and every accuracy
   is at most 25 m. At least ninety percent of speeds are at most 0.3 m/s.
 - Median accuracy is at most 10 m, radius from the first sample at most 15 m and every
   internal sampling interval at most fifteen seconds.
 - The preceding 120 seconds of the same segment contain at least two movement samples
   with speed at least 2 m/s and accuracy at most 15 m, belonging to accepted moving
-  geometry edges. Fixed-coordinate speed spikes do not establish preceding driving.
+  geometry edges. Both endpoints of a positive-distance edge must meet those
+  movement thresholds. Fixed-coordinate speed spikes do not establish driving.
 
 Remove at most 300 seconds from the end, never more than the stop or actual coverage.
 These corrections are estimated, with open archive tails additionally provisional.
@@ -48,8 +54,8 @@ No user approval is needed for each place. There is no blanket five-minute deduc
 
 ## Integration contract
 
-GPS v1 stays compatible. Radio observations use version 2 at the existing authenticated
-ingest endpoint, with durable idempotent acknowledgement and separate server storage.
+[GPS v1 and radio v2](../routebook/contract/CONTRACT.md) share one authenticated
+endpoint. Radio observations have durable idempotent acknowledgement and separate server storage.
 The Android power outbox is separate from the original version-1 GPS database, so an older
 APK can still open and drain that queue. Event failures cannot block GPS upload, and event
 delivery must work with an empty GPS queue. Reuse device identity and provisioning.
@@ -57,7 +63,7 @@ delivery must work with an empty GPS queue. Reuse device identity and provisioni
 Read APIs add corrected time, excluded time, confirmed/estimated/provisional breakdown,
 algorithm version, calculation time and the next time-dependent refresh. All day, range,
 table, period, journey-detail and comparison views must agree for the same source revision.
-Use the complete raw archive, not sampled map geometry or a truncated analytics context.
+Read the complete relevant source segments, including context beyond the selected period.
 Union before subtraction, clip to Europe/Warsaw calendar days, and preserve DST boundaries.
 Power events alone invalidate affected results; provisional maturity refreshes without
 requiring another GPS sample. Existing distance, journey segmentation and averages retain
@@ -89,14 +95,7 @@ The private, offline study format and evaluator are documented in
 [the parking acceptance guide](../routebook/tests/parking/README.md). Its synthetic tests
 verify the reporting gate; they are not independent reference observations.
 
-Backend, UI and Android are implemented in separate worktrees by gpt-6.1-sol workers at
-xhigh, high and xhigh effort, respectively, after the backend contract is frozen. An
-independent gpt-6.1-sol/high integration reviewer follows, with at most three workers active.
-The coordinator owns integration, documentation and all release gates: PR checks, merged
-main checks, tag checks, then a source-only release. APK and runtime evidence remain private.
-
-The owner approved this Home Dev update without a new backup. Preserve raw points and
-configuration; use additive metadata only. Retain old application image identifiers and
-roll back code without restoring a database over new observations. Home Dev deployment does
-not depend on the separate radio-update workstream. Physical mapping acceptance and the
-independent one-hundred-event quality study remain explicit outstanding gates.
+Follow [combined delivery](INTEGRATED_RELEASE.md) and the [operator guide](../routebook/docs/HOME_DEV.md).
+Preserve raw points, observations, metadata and binding across upgrades. The
+historical RC3 backup exception applied only to that rollout. Physical signal
+mapping and the independent one-hundred-event study remain open.

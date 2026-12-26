@@ -1,5 +1,13 @@
 # Kontrakt funkcjonalny - Dudu Home
 
+## Cel
+
+Dudu Home obsługuje jedną prywatnie skonfigurowaną lokalizację, radio, numer bramy
+i dwie istniejące rutyny Roborock. Menu ma cztery główne kafelki, trzy prywatne
+skróty Maps i ręczny test internetu. [Yanosik](YANOSIK.md) i Spotify startują
+automatycznie po spełnieniu [warunków kolejki](AUTOMATION_SEQUENCE.md).
+[Przebieg i anulowanie](PROGRESS_UI.md) są widoczne w aplikacji lub nad innym ekranem.
+
 ## Test internetu w 1.5.1
 
 Kafelek **Test internetu** w rzędzie skrótów uruchamia ręczny pomiar opóźnienia
@@ -21,14 +29,12 @@ Pierwsza instalacja, nieznany cykl, restart w tym samym cyklu i ręczne anulowan
 
 ## Gdzie jestem
 
-The first action row has four tiles: gate, Full Cleaning, Full Mop and Gdzie jestem.
-The passive trip screen shows locality, street, distance and session time. It supports
-Start/Pause and Reset. Backgrounding keeps counting. The floating card uses up to two street
-rows. The first stays fixed and the second scrolls only when its text overflows.
-Tap the address or expanded notification to open the complete passive view.
-Automation presentation and execution take priority. Trip operations are independent of
-gate/robot commands and automation reservations.
-See [the complete trip contract](WHERE_AM_I.md) and [current UI gallery](UI_GALLERY.md).
+Czwarty kafelek otwiera widok miejscowości, ulicy, dystansu i czasu sesji.
+Start i Pauza sterują licznikami, Reset zeruje je bez zmiany trybu. Wyjście z ekranu
+nie przerywa pomiaru. Na karcie w tle pierwszy wiersz ulicy pozostaje nieruchomy,
+drugi przewija się tylko wtedy, gdy tekst się nie mieści. Dotknięcie adresu lub
+rozwiniętego powiadomienia otwiera pełny widok. Automatyka zachowuje pierwszeństwo.
+[Zasady pomiaru](WHERE_AM_I.md) i [zrzuty z emulatora](UI_GALLERY.md) opisują szczegóły.
 
 ## Wczesny wyjazd - 1.3.0-rc3 / code 23
 
@@ -77,34 +83,22 @@ Wygaśnięcie przed wysyłką nie zużywa dnia ani nie wznawia tej samej próby.
 Nie zmieniają się progi wykrywania telefonu ani warunki bezpieczeństwa połączeń.
 Szczegóły i ograniczenia: [AUTOMATION_SEQUENCE.md](AUTOMATION_SEQUENCE.md).
 
-## Manual Google Maps navigation - 1.1.0
+## Nawigacja Google Maps
 
-Three fixed-order slots sit below the gate and routine actions. Import their private JSON
-through Settings or the installer. Each slot holds 0..12 destinations in file order. Missing
-slots show a dashed empty state, a singleton starts Maps directly, and multiple places open
-a modal chooser. Three choices use the same mechanism as two; append to the private list and
-reimport the complete file. X, Back and outside touch cancel without navigation. Only the
-selected row requests driving navigation in Google Maps. Configuration never executes an action. A manual
-Maps choice prevents pending media startup from covering it, with persistent, conservative
-wake rearming. It defers queued automatic cleaning without changing the quota or the
-manual routine tiles, and does not change gate admission. See [NAVIGATION.md](NAVIGATION.md)
-for exact schema, error handling and limits. Actual guidance requires physical acceptance.
+Każdy z trzech slotów mieści do 12 celów. Pusty pokazuje instrukcję, pojedynczy
+otwiera Maps, grupa pozwala wybrać jeden cel z listy. Anulowanie wyboru nie
+uruchamia nawigacji. Import zastępuje cały plik bez wykonania akcji.
+W publicznej wersji ręczny wybór trwale blokuje oczekujący start multimediów
+w bieżącym cyklu. Brama zachowuje własne warunki, automatyczne sprzątanie czeka
+najwyżej do swojego terminu. Szczegóły opisuje [kontrakt nawigacji](NAVIGATION.md).
 
-Od 0.5.5 potwierdzony pusty stan właściwości producenta po zakończeniu startu Androida
-zapisuje początkowy licznik zero, bez uruchamiania ani odblokowywania dodatkowej akcji.
-Dopiero jego późniejszy wzrost odblokowuje Yanosika po świeżym ruchu. Nieudany odczyt
-nie jest zerem. Błąd zapisu sesji blokuje Yanosika do końca procesu, nie monitoring bramy.
-Instalacja 0.5.5 została potwierdzona 14 września; pełny odbiór wybudzeń nadal jest otwarty.
-Od 0.5.6 kolejność gotowych akcji to brama → sprzątanie → Yanosik → Spotify.
-Szczegółowy kontrakt kolejki i odtwarzania: [AUTOMATION_SEQUENCE.md](AUTOMATION_SEQUENCE.md).
+## Uruchomienie i wybudzenie
 
-## Cel
-
-Jedna prywatnie skonfigurowana lokalizacja, jedno radio, jeden numer bramy i istniejąca rutyna
-**Full Cleaning** i **Full Mop** robota Roborock QV35A. Nie budujemy uniwersalnego edytora automatyzacji.
-Menu obejmuje cztery główne kafelki oraz rząd skrótów z trzema kafelkami nawigacji i Testem internetu. Full Mop działa wyłącznie ręcznie. Spotify wznawia
-muzykę na radiu po potwierdzeniu jazdy albo udanym automatycznym połączeniu przy wyjeździe, bez nowego kafelka. Hook Yanosika opisuje [YANOSIK.md](YANOSIK.md),
-a jego pasek i komunikację z tłem [PROGRESS_UI.md](PROGRESS_UI.md).
+Pełny, poprawny odczyt pustych właściwości producenta po zakończeniu rozruchu
+może ustanowić bazę zero. Nieudany odczyt nie jest zerem. Pierwsza obserwacja
+licznika nie odblokowuje zużytej próby. Dopiero wzrost względem zapisanej bazy
+pozwala ponownie uzbroić multimedia. Błąd zapisu sesji blokuje je do końca procesu.
+[Diagnostyka startu](STARTUP_DIAGNOSTICS.md) opisuje odczyt i brakujące próby.
 
 ## Menu i akcje
 
@@ -133,7 +127,7 @@ Niepewny wynik wymaga sprawdzenia aplikacji Roborock przed ręcznym ponowieniem.
 
 ## Anulowanie bieżącej próby
 
-„Anuluj tę próbę” jest dostępne podczas wykrywania, oczekiwania i wykonania: w pasku,
+„Anuluj tę próbę” (na pływającym pasku „Anuluj”) działa podczas wykrywania, oczekiwania i wykonania w pasku,
 ekranie akcji oraz powiadomieniu, gdy nakładka jest niedostępna. Jedno dotknięcie blokuje
 przycisk i przerywa dalsze kroki tej próby; Yanosik i Spotify są wspólną grupą.
 Anulowanie przed wysłaniem nie zużywa limitu; pozostaje prywatna historia diagnostyczna.
@@ -153,9 +147,10 @@ Rozłączanie dotyczy wyłącznie własnego połączenia; wspólna blokada trwa 
 
 „Ustawienia” zawiera numer bramy, dane dostępowe Roborock i informację o obecności konfiguracji
 lokalizacji. GPS nie ma edytora w UI. Instalator dostarcza prywatny plik.
-Dochodzi „Yanosik: wykrywanie pracy”: stan zgody i przejście do systemowego dostępu do
-powiadomień. Sprawdzamy tylko pakiet i oznaczenie usługi, nie treści. Nadanie zgody nie
-wykonuje akcji i nie resetuje cyklu. Brak zgody blokuje automatyczny start Yanosika, nie bramę.
+Dochodzi „Yanosik i Spotify: dostęp”: stan zgody i przejście do systemowego dostępu do
+powiadomień. Dla Yanosika sprawdzamy tylko pakiet i oznaczenie usługi, bez treści.
+Spotify wymaga tego dostępu do lokalnej sesji odtwarzania. Nadanie zgody nie
+wykonuje akcji i nie resetuje cyklu. Brak zgody blokuje automatyczny start Yanosika i Spotify. Brama działa niezależnie.
 
 - Numer: walidacja, prywatny zapis, powrót do menu. Zapis nie dzwoni i blokuje dzwonienie na
   60 sekund również po restarcie. Działa także istniejąca blokada po rozpoczęciu własnego dial.
@@ -167,8 +162,8 @@ wykonuje akcji i nie resetuje cyklu. Brak zgody blokuje automatyczny start Yanos
   Ręczne „Ponów” zachowuje wybraną rutynę. Full Mop nigdy nie zużywa limitu automatycznego.
 - Brak telefonu nie blokuje ręcznego Roborock; brak Roborock nie blokuje bramy. Brak GPS lub
   wymaganych uprawnień wyłącza automatyzację, ale nie ręczne akcje z ich poprawną konfiguracją.
-- Import działa raz. Kolejne uruchomienia nie nadpisują ręcznie zmienionych danych starym plikiem.
-- Nieudany import pozostawia blokadę automatyzacji. Nie uruchamiamy częściowo skonfigurowanej automatyzacji.
+- Jednorazowy import konfiguracji instalatora działa raz. Kolejne uruchomienia nie nadpisują ręcznie zmienionych danych starym plikiem.
+- Nieudany import konfiguracji instalatora pozostawia blokadę automatyzacji. Nie uruchamiamy częściowo skonfigurowanej automatyzacji.
 
 ## Zdarzenia lokalizacyjne i przypisanie
 

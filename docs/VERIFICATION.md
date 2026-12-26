@@ -1,5 +1,12 @@
 # Verification ledger
 
+Each entry records the build and scope tested at that time. Read older results as
+historical observations, including any instructions for backups, map transfer, release
+holds, checkpoint cleaning or desktop return. Use [release readiness](RELEASE_READINESS.md)
+for open hardware checks, [local development](LOCAL_DEVELOPMENT.md) for reproduction
+and [operations](OPERATIONS.md) for the current update procedure.
+A past installation is never proof of what is currently installed.
+
 ## Material 3 / 1.6.0, code 40
 
 The baseline is e88712b, with additional emulator-only instrumentation for matching
@@ -1243,7 +1250,7 @@ was rebuilt/linted and installed with the same backup/import procedure; no repea
 README's new image is a real radio capture. Journey/ignition checks below remain pending.
 Yanosik remains queued.
 
-## Current implementation - 2026-09-08
+## Historical implementation - 2026-09-08
 
 Scope: local `0.2.0-local` / versionCode 3 on `codex/home-automation`.
 This ledger separates executable evidence from pending physical acceptance.
@@ -1303,7 +1310,7 @@ fixtures. They verify call order, no install after a failed check/build, no `-r`
 and no success message after a failed install. Six private-tool tests and shell syntax checks
 also passed again. This patch changes tooling/docs only, not the APK or radio acceptance status.
 
-## Physical acceptance still required
+## Physical acceptance still required at that milestone
 
 - [x] Radio identity and current phone checked; matching signing certificate; checksum-backed update without uninstall/data clearing.
 - [x] All phone/GPS/Roborock data installed and staging removed; correct grants and fresh GPS deliveries, including after hiding UI; import/menu start caused no action.

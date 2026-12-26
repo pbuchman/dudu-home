@@ -4,7 +4,8 @@ All committed examples and tests are invented. No independent reference dataset 
 been supplied, so the 95% field target remains **pending**. Synthetic correctness,
 backend parity and browser acceptance cannot establish that target.
 
-Run the dependency-free offline evaluator tests:
+Run these commands from the repository root. Start with the dependency-free
+offline tests of the [evaluation rules](../../../docs/PARKING_TIME.md).
 
 ```sh
 node --test routebook/tests/parking/quality.test.mjs
@@ -56,15 +57,15 @@ Consumers must inspect `status` and `target_achieved`, not infer PASS from exit 
 
 ## Synthetic runtime acceptance
 
-After building Routebook, run all parking checks against a disposable local PostGIS
-database. Its name must begin `routebook_synthetic`; production/remote URLs are
-refused. Every runtime case uses fresh random synthetic device/segment identifiers
-and preserves existing rows. The suite does not create or drop databases.
+Use the [disposable PostGIS setup](../../README.md#synthetic-verification).
+Parking tests require loopback and a database name beginning with
+`routebook_synthetic`. Each runtime test adds new synthetic identities
+and preserves existing rows. This parking suite does not create or drop databases.
 
 ```sh
 cd routebook
 npm run build
-ROUTEBOOK_TEST_DB_URL=postgres://postgres@127.0.0.1:55443/routebook_synthetic_qa \
+ROUTEBOOK_TEST_DB_URL=postgres://postgres@127.0.0.1:55439/routebook_synthetic \
   node --test tests/parking/*.test.mjs
 ```
 
@@ -84,8 +85,15 @@ new power rows survive, and returning to the new backend retains both archives.
 Without the old-source variable that separate rollback test is explicitly skipped.
 Keep the temporary build outside the checkout; it needs no runtime credentials.
 
-The companion `tests/analytics/acceptance.test.mjs` exercises the real nginx template
-and Chromium against PostGIS. Run it with `ROUTEBOOK_ANALYTICS_TEST_DB` pointing to
-the same dedicated test database and `ROUTEBOOK_ANALYTICS_BROWSER=1`; all screenshots
-belong outside the checkout. Android build/lint/emulator and hardware acceptance
+The [analytics acceptance suite](../analytics/acceptance.test.mjs) exercises
+nginx and Chromium against PostGIS. With nginx on PATH and Playwright Chromium
+installed, continue in `routebook/` using the same disposable database.
+
+```sh
+ROUTEBOOK_ANALYTICS_TEST_DB=postgres://postgres@127.0.0.1:55439/routebook_synthetic \
+  ROUTEBOOK_ANALYTICS_BROWSER=1 ROUTEBOOK_ANALYTICS_EVIDENCE="$(mktemp -d)" \
+  node --test tests/analytics/acceptance.test.mjs
+```
+
+Keep all test output outside the checkout. Android build/lint/emulator and hardware acceptance
 are separate gates. No synthetic suite can validate physical radio OFF mapping.
