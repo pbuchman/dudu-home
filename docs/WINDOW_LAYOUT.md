@@ -35,17 +35,17 @@ There are no app-owned PopupWindow instances. All seven native AlertDialog creat
 the bounded width helper. Window resizing rechecks native alert reading width; overlay position
 and chooser list height remeasure content against available bounds.
 
-## Code-31 synthetic window evidence
+## Reproduce the current window checks
 
-Build with the installed JDK 17 / Android SDK and then use an explicitly selected emulator:
+Set up the [disposable emulator](LOCAL_DEVELOPMENT.md#android-emulator) and its explicit serial first.
 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest lintDebug
-python3 scripts/capture-window-layout.py emulator-SERIAL
+python3 scripts/capture-window-layout.py "$DUDU_EMULATOR_SERIAL"
 ```
 
-The capture helper refuses physical devices, clears only the chosen emulator's Dudu Home data,
-never grants GPS permission and installs only the local app/test APKs. The runner uses invented
+The capture helper refuses physical devices, clears Dudu Home data on the chosen emulator,
+changes the display and animation settings and installs the local app/test APKs. It grants no GPS access. The runner uses invented
 configuration and renderer states; it does not invoke an action executor or media/Binder/HTTP
 transport. It verifies no dial reservation and no action lease. Cancel and X retain distinct roles.
 Captures and measurements stay under ignored `build/window-layouts`, including an APK digest.
@@ -58,6 +58,11 @@ The five profiles are:
 | landscape | 1280 × 720 | 240 dpi | 1.0 |
 | compact | 800 × 480 | 160 dpi | 1.0 |
 | compact-large-font | 800 × 480 | 160 dpi | 1.6 |
+
+The current suite produces 27 frames per profile, 135 across five profiles. Inspect
+captured pixels and accessibility trees for wrapping, clipping and reachable controls.
+
+## Historical code 31 evidence
 
 All five final coordinator-run profiles passed geometry and control checks, producing 105
 synthetic captures (21 per profile) from the final local APK. The visible empty first-run capture

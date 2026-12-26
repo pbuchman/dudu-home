@@ -25,6 +25,12 @@ STANDARD_CAPTURES = (
     "street-full-after-tap.png",
 )
 SPEED_CAPTURES = ("speed-running.png", "speed-result.png")
+JOURNEY_CAPTURES = (
+    "settings-menu.png", "navigation-chooser.png",
+    "gate-cooldown.png", "gate-error.png",
+    "cleaning-accepted.png", "routine-uncertain.png",
+    "detection-departure.png", "spotify-resuming.png",
+)
 DIMENSIONS = (2000, 1200)
 DENSITY = 240
 LOCALE = "pl-PL"
@@ -87,7 +93,9 @@ def capture_speed(serial, env, version, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--release", action="store_true", help="capture only the seven 1.6.0 additions on API 36")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--release", action="store_true", help="capture only the seven 1.6.0 additions on API 36")
+    selection.add_argument("--journeys", action="store_true", help="export the eight action and navigation guide frames")
     args = parser.parse_args()
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
                or Path.home() / "Library/Android/sdk")
@@ -153,11 +161,16 @@ def main():
         raise RuntimeError(report)
     print(report, flush=True)
 
-    target = ROOT / "build/ui-checks" / ("gallery-1.6.0" if args.release else "gallery")
+    folder = "gallery-1.6.0" if args.release else "gallery-journeys" if args.journeys else "gallery"
+    target = ROOT / "build/ui-checks" / folder
     target.mkdir(parents=True, exist_ok=True)
     remote = f"/sdcard/Android/data/{PACKAGE}/files"
     standard_captures = STANDARD_CAPTURES if args.release else json.loads(
         run("shell", "cat", f"{remote}/gallery-files.json"))
+    if args.journeys:
+        if not set(JOURNEY_CAPTURES).issubset(standard_captures):
+            raise RuntimeError("instrumentation omitted a guide frame")
+        standard_captures = JOURNEY_CAPTURES
     for name in standard_captures:
         if Path(name).name != name or not name.endswith(".png"):
             raise RuntimeError("invalid capture name")

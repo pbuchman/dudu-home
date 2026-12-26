@@ -89,26 +89,14 @@ phone data enter these generic events. RC4's separate private location trace doe
 the queue. The queued-action deadlines below remain unchanged;
 media is not queued/reserved merely because motion occurred inside the blocked area.
 
-## Automatic departure continuation (1.4.0-rc5)
+## From RC5 to the current continuation
 
-A successful automatic DEPARTURE_STARTED call queues the shared Yanosik/Spotify group
-without requiring the generic detector's startup standstill or ten-second/fifteen-metre
-motion test. The car may remain stationary. Manual and return calls do not create this
-continuation. Their existing gate-area success semantics are unchanged.
-
-The captured attempt, runtime generation and journey cycle must still be valid. Repeated
-callbacks cannot re-create a group, including after cancellation or queue expiry. Cancellation
-at detection time also suppresses continuation; only the existing qualified standstill and
-fresh motion can rearm media. A gate success never resets that suppression.
-
-Queue admission does not launch an app. Actual dispatch retains fresh location/area evidence,
-transport cleanup, five-second result UI, manual menu/Maps exclusion and cleaning priority.
-After a Yanosik launch request, Spotify retains its ten-second grace. Both jobs use existing
-120-second waiting deadlines and separate durable send reservations. A GPS gap defers work;
-it never becomes outside-area evidence. Reset/maintenance/restart discard RAM work without replay.
-
-This specific trigger supersedes the requirement below that all media starts with generic
-motion. All other movement, cancellation-rearm, executor and Spotify transport rules remain.
+[RC5](RELEASE_1_4_0_RC5.md) introduced media after a successful automatic
+departure. [1.5](RELEASE_1_5_0.md) inserted independent cleaning before media.
+The [current sequence](#full-departure-continuation-150) keeps the original
+attempt, generation and cycle guards. A gate success cannot undo a prior
+media cancellation. Only fresh qualified standstill and motion can rearm it.
+A GPS gap defers media and never counts as fresh outside-area evidence.
 
 ## Scheduling contract
 
@@ -224,9 +212,10 @@ coordinates, phone numbers or HTTP payloads.
 
 Local tests cover queue ordering, expiry, generation reset, presentation exclusion, independent
 durable reservations and fake media transports. Emulator success cannot prove that the installed
-Spotify publishes a session after cold launch. First hardware check: full restart, no manual
+Spotify publishes a session after cold launch. For an authorized repeat on a new build, use a full restart, no manual
 Spotify launch, qualified motion, then verify session availability and local sound. If absent,
-stop at that documented limitation rather than adding an unapproved SDK or UI workaround.
+record that limitation. Do not add an SDK or UI workaround. The [ledger](VERIFICATION.md)
+records the earlier code 13 session observation and separate code 34 audio confirmation.
 
 Then test working-Yanosik skip, gate/cleaning contention, manual-menu protection, real sleep/wake
 and short stops without repeating sent operations; after explicit cancellation verify the new

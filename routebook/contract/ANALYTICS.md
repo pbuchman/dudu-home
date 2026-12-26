@@ -1,7 +1,7 @@
 # Private Routebook analytics v1
 
 Additive private-listener API; ingest, Android collection and canonical v1 map derivation
-are unchanged. TypeScript shapes are normative in `analytics.d.ts`. Response errors remain
+are unchanged. See the normative [types](analytics.d.ts) and [synthetic example](analytics-example.ts). Response errors remain
 `{code:string}`. No fuel/cost, map matching, geocoding or additional telemetry.
 
 - `GET /v1/analytics?device_id=UUID&from=YYYY-MM-DD&to=YYYY-MM-DD` returns AnalyticsResponse.
@@ -13,31 +13,32 @@ are unchanged. TypeScript shapes are normative in `analytics.d.ts`. Response err
 - `PUT /v1/places/UUID?device_id=UUID`, JSON PlaceWrite, replaces its metadata.
 - `DELETE /v1/places/UUID?device_id=UUID`, JSON `{expected_metadata_revision:number}` deletes
   metadata only. All mutations return the complete PlacesResponse, use optimistic revision
-  checks (409 metadata_conflict), strict keys and JSON; names 1..80 trimmed characters,
+  checks (409 metadata_conflict), strict keys and JSON. Names require 1 to 80 Unicode
+  code points without leading or trailing whitespace or control and format characters. Use
   finite WGS84 coordinates, radius 25..1000 metres (default 100). Maximum 200 places/device.
   Write requests require `X-Routebook-Write: 1` and reject cross-site Fetch Metadata or an
   Origin whose host differs from the actual request Host. No browser bearer token.
 
 Dates are inclusive Warsaw calendar dates, maximum 31. Analytics loads a bounded 24-hour
 context on either side and at most 650000 points (selected detail maximum 100000 points).
-Exceeding a safe limit returns 422
-analytics_limit; it never silently truncates the dataset. Context boundaries do not certify
+Exceeding these limits returns 422 `analytics_limit` without truncating the dataset. Context boundaries do not certify
 journey completeness. A journey overlapping the selected range appears once, with full metrics
 including context. Totals/daily/weekly/monthly summaries clip time to the requested date range;
 existing elapsed/moving/stopped/unknown time summarizes journey intervals only, excluding
->=600-second boundary parking. Recorded time below includes observed parking independently.
+boundary parking lasting at least 600 seconds. Recorded time below includes observed parking independently.
 Visits expose that observed parking duration separately; never add it to journey time.
-distance retains canonical v1 attribution to the ending point's local date. Zero days are
+Distance retains canonical v1 attribution to the ending point's local date. Zero days are
 included; ISO weeks begin Monday and months/weeks may represent partial selected periods.
 
-Journeys split at confirmed observed stops >=600 seconds (parking excluded from both
-neighbouring journeys) and observation gaps >=600 seconds. A source segment change alone
+A journey requires at least one moving interval. An observed stop or gap lasting at
+least 600 seconds separates journeys. Neither journey includes the boundary parking. A source segment change alone
 does not split a journey. Short gaps and source segment breaks are unknown elapsed time,
 never a geometry bridge. Starts/ends at archive/context boundaries or a gap are incomplete;
 both confirmed parking boundaries and no unknown interior intervals are required for complete.
 Missing observations before the first or after the last point are never parking.
 
-Canonical v1 distance/stop filtering is reused exactly, including observed stops >=180s.
+The diary reuses canonical v1 distance and stop filtering. The default stop
+threshold is 180 seconds.
 Moving intervals use their own accepted distance/time; moving_average_mps uses exactly
 that moving_meters numerator and moving_seconds denominator. Low-speed reported evidence
 or confirmed observed stop intervals are stopped; unresolved zero-distance intervals are
@@ -62,7 +63,9 @@ so late backfill can replace journey IDs, boundaries and historic statistics. Re
 on every ingest SSE revision, even if affected_dates excludes the currently shown journey;
 place writes reload analytics and the selected detail. Details and list must use matching
 revision pair before combining them. No raw points are rewritten or removed by this API.
-Calculation runs on one bounded background worker, preserving ingest/SSE responsiveness.
+The server admits one analytics request at a time. [The store](../backend/src/store.ts)
+reads the snapshot and computes corrections before [the worker](../backend/src/analytics-computation.ts)
+derives the diary. The worker timeout does not cover the snapshot or correction cost.
 Concurrent analytics requests receive 429 analytics_busy with Retry-After: 1; a 20-second
 calculation timeout returns 503 analytics_timeout. The bounded database read also has an
 8-second statement timeout. No queue of raw archives or parallel unbounded workers exists.
@@ -81,14 +84,20 @@ the selected half-open Warsaw bounds, including stationary/isolated samples and 
 records sharing a timestamp. Context records do not count. Weeks/months/totals sum daily
 counts; counts are independent of journey selection and indicate empty observation days.
 
-Recorded time follows CONTRACT.md's per-source-segment timestamp intervals and interval
-union, using the same full repeatable-read source snapshot as other analytics. All archived
+Recorded time follows the [GPS interval and union rules](CONTRACT.md#recorded-time-additive-routebook-recorded-time-1).
+All metrics share the same repeatable-read snapshot. All archived
 observations are eligible, including stationary parking>=600s, null speeds and geometries
 excluded from distance/speed analysis. Existing `elapsed_seconds`, moving/stopped/unknown
 seconds, journeys, visits and averages retain their journey-only meaning. Do not add the
-new recorded time to journey elapsed or to visits. No per-journey recorded time is exposed.
-The bounded 24-hour analytics context includes the required 30-second boundary context;
-recorded time clips to selected dates and never includes outer context in totals.
+recorded time to journey elapsed or to visits.
+
+Each journey also exposes `recorded_seconds` and corrected time clipped to its
+observed start and end. Detail includes `correction_intervals`. Directional
+comparisons include mean and median raw and corrected durations. Period totals
+cover selected calendar dates independently of journey boundaries. Summing
+journeys would omit long parking. The bounded 24-hour diary context includes
+the 30-second timestamp context. Corrections can read beyond it to reconstruct
+[complete relevant segments](CONTRACT.md#radio-observations-v2-and-corrected-car-time-additive).
 
 Numeric zero means no qualifying interval, while absent/null means unavailable for old
 backend compatibility. A failed calculation retains the existing error response. Existing

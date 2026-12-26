@@ -1,38 +1,112 @@
 # Application gallery
 
+[Documentation map](README.md) · [Routebook desktop and mobile](ROUTEBOOK_GALLERY.md) · [Reproduce the Android captures](#reproduce-the-android-captures)
+
 ## Current 1.6.0 gallery
 
-The two Android menus use the same synthetic destination fixture, 2000 × 1200 px,
-240 dpi, pl-PL and standard text. The original menu comes from the 1.5.1 gallery.
-The setup comparison uses e88712b and code 40. Routebook uses the same synthetic
-diary, Chromium engine, desktop viewport and dark preference on both sides.
-The previous console stayed light. The map provider is deliberately absent.
+The screens below come from Dudu Home code 40 running on a disposable Android 16
+emulator with invented inputs. The app uses its normal Android Views. The tests
+supply action states without calling a phone, sending a routine, opening Maps
+or controlling a music player. [Radio acceptance](VERIFICATION.md) is separate.
+
+### Choose an action or a destination
+
+The shortcuts show all three [navigation states](NAVIGATION.md). **Cel pokazowy**
+would open Maps directly. **Sport** opens a chooser. **Miejsce 3** is empty.
+
+![Home with four main actions, three navigation slots and the internet test](images/1.6.0/home-speed.png)
+
+| Open Ustawienia to configure the app | Open Sport to see the three destinations |
+| --- | --- |
+| ![Settings offers phone, robot, location, media, destination import and map information](images/1.6.0/settings-menu.png) | ![Destination chooser with three fictional venues in saved order and a close button](images/1.6.0/navigation-chooser.png) |
+
+### Read an action result
+
+Saving the gate number starts a 60-second block. Expiry never starts a call.
+If the phone is unavailable, the user can close the error or explicitly retry.
+A routine request can reach the cloud even when the response is lost. Check the
+Roborock app before another attempt. See the [action contract](FUNCTIONAL.md).
+
+| Gate cooldown with 45 seconds left | Phone unavailable |
+| --- | --- |
+| ![Gate screen asking the user to wait before trying again](images/1.6.0/gate-cooldown.png) | ![Phone not connected error with Retry and Close](images/1.6.0/gate-error.png) |
+| **Full Cleaning request accepted** | **Manual Full Mop outcome unknown** |
+| ![Full Cleaning confirmation directs the user to Roborock to check progress](images/1.6.0/cleaning-accepted.png) | ![Full Mop warning that the command may have arrived despite a missing confirmation](images/1.6.0/routine-uncertain.png) |
+
+### Cancel an attempt
+
+**Anuluj tę próbę** acts on the [current attempt](PROGRESS_UI.md). The first
+frame shows motion detection before a gate call. The second shows the media
+group during a resume request. Cancellation cannot undo an external command
+already sent. Each frame uses an independent example.
+
+| Departure detection | Media resume |
+| --- | --- |
+| ![Inline banner checks three seconds of movement and offers cancellation](images/1.6.0/detection-departure.png) | ![Yanosik and Spotify banner shows resume in progress and a cancel button](images/1.6.0/spotify-resuming.png) |
+
+### Read a street and check the connection
+
+The map is drawn by the test APK. The location card keeps its first street row
+fixed. Tapping the scrolling row opens [Gdzie jestem](WHERE_AM_I.md) with the
+full name, session time and distance. The speed test uses real WebView requests
+against a local HTTPS fixture. Its readings describe loopback performance only.
+
+| Street fits in two rows | Full view after tapping the longer example |
+| --- | --- |
+| ![Two static street rows over an invented road diagram](images/1.6.0/street-two-line.png) | ![Passive trip view with the complete long street, distance, timer, pause and reset](images/1.6.0/street-full-after-tap.png) |
+| **Long street, first frame** | **Same street, later frame** |
+| ![Start of the overflowing second street row](images/1.6.0/street-marquee-a.png) | ![Second row scrolled left while the first row stays fixed](images/1.6.0/street-marquee-b.png) |
+| **Local measurement in progress** | **Local result** |
+| ![Synthetic download measurement with an active Cancel button](images/1.6.0/speed-running.png) | ![Synthetic local download, upload and latency readings with repeat and return actions](images/1.6.0/speed-result.png) |
+
+## Reproduce the Android captures
+
+Follow [Android setup](LOCAL_DEVELOPMENT.md#android-emulator) and put OpenSSL 3
+on your PATH. Use a disposable, booted API 36 emulator with validated Wi-Fi,
+no accounts, no private files and no location grant. Unlock it and keep the
+display awake. Select the actual emulator serial below. **Both commands clear
+the app and test package data and change display settings on the emulator.**
+Run from the repository root.
+
+```sh
+export DUDU_EMULATOR_SERIAL=emulator-5554
+python3 scripts/capture-readme.py "$DUDU_EMULATOR_SERIAL" --journeys
+python3 scripts/capture-readme.py "$DUDU_EMULATOR_SERIAL" --release
+```
+
+The [runner](../scripts/capture-readme.py) sets 2000 × 1200 px, 240 dpi,
+pl-PL and standard text. It checks the emulator, installed APK hashes, dimensions
+and capture sources. Expect eight verified captures followed by seven.
+
+| Output under `build/ui-checks/` | What to inspect | Published record |
+| --- | --- | --- |
+| `gallery-journeys/` | Eight selected [action and navigation fixtures](../app/src/androidTest/java/com/pbuchman/duduhome/GalleryChecks.java). Only these frames from the wider suite belong in this guide. | [journeys.json](images/1.6.0/journeys.json) |
+| `gallery-1.6.0/` | [Menu and street tap-through](../app/src/androidTest/java/com/pbuchman/duduhome/GalleryReleaseChecks.java) plus two [speed frames](../app/src/androidTest/java/com/pbuchman/duduhome/speedqa/SpeedIntegrationChecks.java). The temporary build trusts the loopback certificate. The runner restores the standard APKs. | [manifest.json](images/1.6.0/manifest.json) |
+
+Check every PNG at full size for clipping, notifications, private text and
+metadata. Both speed frames must say **Pomiar syntetyczny · serwer lokalny**.
+Expect the clock, scrolling position and timing values to vary. Copy only
+approved PNGs and their matching manifests into the versioned directory.
+Rename the journeys output's `manifest.json` to `journeys.json` so it cannot
+overwrite the release record. Review alt text and the rendered README and
+gallery, then run the [publication checks](../CONTRIBUTING.md). Never copy an
+APK, an entire build folder or unreviewed output.
+
+## Material 3 comparison
+
+The original menu comes from 1.5.1. The setup comparison uses e88712b and
+code 40, with the same empty submission. Reproduce the current form using
+`window-invalid.png` in the radio profile of the [window tests](MATERIAL.md#runnable-examples-and-checks).
+Both web captures use the same synthetic diary, desktop viewport and dark
+preference. The previous console stayed light. The map provider is deliberately
+absent. See the [web matrix](../routebook/ui/MATERIAL.md#verification) and
+[measurements](VERIFICATION.md).
 
 | Before | After |
 | --- | --- |
 | ![Earlier four actions and shortcuts](images/1.5.1/home-speed.png) | ![Photographic actions and shortcuts](images/1.6.0/home-speed.png) |
 | ![Original empty validation error](images/1.6.0/number-before.png) | ![Error below the outlined field](images/1.6.0/number-after.png) |
 | ![Original synthetic diary](images/1.6.0/diary-before.png) | ![Current synthetic diary in dark mode](images/1.6.0/diary-after.png) |
-
-| In progress | Complete |
-| --- | --- |
-| ![Local HTTPS test running](images/1.6.0/speed-running.png) | ![Local HTTPS test results](images/1.6.0/speed-result.png) |
-| ![Two static lines on a fictional map](images/1.6.0/street-two-line.png) | ![Full passive view after tap](images/1.6.0/street-full-after-tap.png) |
-| ![Scrolling second line, first frame](images/1.6.0/street-marquee-a.png) | ![Scrolling second line, later frame](images/1.6.0/street-marquee-b.png) |
-
-Run the [native commands](MATERIAL.md#runnable-examples-and-checks) on a disposable
-API 36 emulator with validated Wi-Fi and OpenSSL on the host. The last command
-writes build/ui-checks/gallery-1.6.0. The [capture manifest](images/1.6.0/manifest.json)
-covers its seven frames. It identifies the source digest, standard build and local
-HTTPS fixture separately. Test speeds describe loopback only. The comparison pairs
-also use window-invalid from the radio window tests and dark-1586-diary from the
-[web matrix](../routebook/ui/MATERIAL.md#verification). See [measurements](VERIFICATION.md).
-Review synthetic content and pixels before copying any file.
-
-
-These are emulator screenshots of the Android app using invented data. The gallery records
-rendering, the location-card tap and a controlled HTTPS test. Physical DUDU7 acceptance is
-tracked in the [verification ledger](VERIFICATION.md).
 
 ## 1.5.1 gallery
 

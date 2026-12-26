@@ -1,6 +1,8 @@
-# Routebook contract v1
+# Routebook GPS v1 and radio observations v2
 
-Status: implementation contract, 2026-10-05. Synthetic fixtures are normative examples.
+The original GPS v1 contract dates to 2026-10-05. [Synthetic GPS fixtures](fixtures.json)
+are normative examples. Later additions cover [radio events and corrected time](#radio-observations-v2-and-corrected-car-time-additive)
+and [private journey analytics](ANALYTICS.md).
 Scope: automatic Dudu Home GPS archive, durable delivery, day/live map, observed stops >=3 min,
 daily kilometres, date range and monthly chart. No route clustering, map matching, odometer
 claim, rollback system, migration framework or backup system. New databases start at v1;
@@ -57,8 +59,8 @@ process input order, so first valid occurrence wins. Validation precedes duplica
 ## Batch, ACK and failure
 
 Defaults: max 200 points and 256 KiB encoded request; lane=`latest` requires exactly one
-point, lane=`backfill` permits 1..200. Invalid envelope/version/device binding/JSON -> 422
-(device binding mismatch ->403), framing/type ->400/415, oversized ->413. These reject
+point, lane=`backfill` permits 1..200. Invalid envelope, version or JSON -> 422
+(valid device ID bound to another credential -> 403), framing/type ->400/415, oversized ->413. These reject
 whole request without writes. Authentication ->401. Rate limited ->429; unavailable database
 or failed transaction ->503, never a successful ACK. Error body is `{code: string}` without
 payloads or secrets. 429/503 may supply Retry-After seconds.
@@ -155,36 +157,39 @@ stationary_speed_mps, min_edge_m, stop_radius_m, stop_seconds, earth_radius_m.
 
 ## Private read API v1
 
-All reads require `device_id` UUID; unknown device ->404, invalid params ->422, DB failure ->503.
+All reads except health require `device_id` UUID. Unknown device -> 404, invalid params -> 422, DB failure -> 503.
 UTC instants same encoding as points; dates strict `YYYY-MM-DD`, only timezone `Europe/Warsaw`.
 Day bounds use IANA timezone, next LOCAL midnight (23/24/25 h), not fixed 86400 s. Read point shape
-is ingest point plus device_id and stored received_at. Revision accompanies every read. Responses
+is ingest point plus device_id and stored received_at. Device reads include a revision. Responses
 are derived from one database snapshot; GET never changes revision. Empty known device: null latest,
-empty segments/stops, 0 totals. Provisioning registers device before its first ingest.
+empty segments/stops, 0 totals. Bootstrap registers the configured device before its first ingest.
 
 | Route | Response |
 |---|---|
 | GET /v1/latest?device_id=... | `{version,device_id,revision,server_time,point:Point\|null,fresh:boolean,clock_state:empty\|future_clock\|fresh\|stale}`; fresh iff point age at server_time is between 0 and 30 s inclusive; empty for null, future_clock for negative age, stale for age>30 s |
 | GET /v1/day?device_id=...&date=... | `{version,device_id,revision,date,timezone,derivation,recorded_time_derivation,recorded_seconds,meters,point_count,segments:[{run_id,source_segment_id,points:Point[],edge_from:Point\|null}],stops:[{stop_id,lat,lon,start_at,end_at,duration_seconds,overlap_seconds}]}` |
-| GET /v1/range?device_id=...&from=...&to=... | inclusive calendar dates, max366 days: `{version,device_id,revision,timezone,from,to,derivation,recorded_time_derivation,recorded_seconds,days:[{date,meters,point_count,stop_count,recorded_seconds}],months:[{month:YYYY-MM,meters,recorded_seconds}],meters}`; include zero days and all months touched |
+| GET /v1/range?device_id=...&from=...&to=... | inclusive calendar dates, max 366 days: `{version,device_id,revision,timezone,from,to,derivation,recorded_time_derivation,recorded_seconds,days:[{date,meters,point_count,stop_count,recorded_seconds}],months:[{month:YYYY-MM,meters,recorded_seconds}],meters}`; include zero days and all months touched |
 | GET /v1/live?device_id=... | SSE described below |
-| GET /health | private only, `{status:ok}` iff DB connectivity works, else503; no coordinates/counts |
+| GET /health | private only, `{status:ok}` iff DB connectivity works, else 503; no coordinates/counts |
 
 Day segments contain only points with measured_at inside day in chronological runs. For each
 run subset `edge_from` is immediate predecessor outside day ONLY if its valid counted/zero edge
 ends at first in-day point; otherwise null. Render that boundary edge separately. point_count
 excludes edge_from. A one-point run still appears as a point. Day meters include valid edges
 ending in day, even if predecessor is prior day. stop_count counts stops with positive day overlap.
-Range uses exactly the same daily semantics, months contain only requested days (label partial
-months in UI), range meters=sum(days.meters). No points pagination in first POC: >=5 s sampling
-bounds a day to ~17280 points; range never returns track points. Range from>to rejects.
+Range uses the same daily semantics. Months include only requested days. Label partial
+months in the UI. Range meters equal the sum of daily meters. Day responses are not
+paginated. With the default five-second interval a single collector can contribute
+about 17280 points in 24 hours. Shorter configured intervals or a longer DST day
+can increase this figure. Range never returns track points and rejects reversed dates.
 
-SSE sends `event: snapshot` on connect and `event: update` after commits with new points.
+SSE sends `event: snapshot` on connect and `event: update` after commits with new
+points or radio events.
 Data for both: `{version,device_id,revision,latest:<full /v1/latest response>,affected_dates:[dates]}`.
 Snapshot affected_dates=[]; update contains dates whose day/stops may change, including any
 adjacent local day affected by a boundary edge/stop. Conservative superset allowed. Publish only
 after commit; duplicate-only batch sends no update. SSE id is decimal revision; every event's
-latest uses committed maximum, even on backfill. Heartbeat comment every15 s, no point payload.
+latest uses committed maximum, even on backfill. Heartbeat comment every 15 s, no point payload.
 No replay log: Last-Event-ID is not a resume guarantee. On every connect/reconnect UI refetches
 selected day/range and applies snapshot; ignores lower revisions within a connection, refetches
 when revision skips. Slow clients are disconnected rather than holding database transactions.
@@ -192,11 +197,11 @@ Fresh/stale/future_clock is recomputed using server_time offset plus client elap
 
 ## Range map and observation gaps
 
-/v1/range supplies summaries, not geometry. To map the selected inclusive range (max366 days),
+/v1/range supplies summaries, not geometry. To map the selected inclusive range (max 366 days),
 UI fetches /v1/day for each requested date with a worker queue of at most TWO concurrent
 requests and a visible completed-days/total-days progress indicator. No Promise.all over all
 days. Cancel queued/in-flight work on selection change; ignore results from older selection
-generations. Load in chronological chunks of7 days. Each day response is released after its
+generations. Load in chronological chunks of 7 days. Each day response is released after its
 geometry is added to the map; stop fetching when the view is cancelled. POC may render at most
 1000 evenly sampled points per day across runs (always preserve every run first/last point,
 edge_from and stop markers; if mandatory endpoints exceed the target, preserve them). Sampling
@@ -217,7 +222,7 @@ are only the measured stationary intervals defined above.
 
 fixtures.json uses fictitious equatorial coordinates and deterministic identities, not GPS logs.
 Must pass: lost-ACK retry, conflict/invalid partial response, late history recomputation without
-latest regression, gap splitting, exactly3 min stop, midnight totals/stops and DST day bounds.
+latest regression, gap splitting, exactly 3 min stop, midnight totals/stops and DST day bounds.
 Backend restart must retain committed points/revision; Android restart must retain pending IDs.
 Ordinary emulator/synthetic tests cannot prove DUDU wake, radio GNSS, background delivery,
 physical route accuracy or installed APK acceptance. No radio installation in this stage.
@@ -229,7 +234,9 @@ Day responses now add `recorded_seconds:number` and
 Range responses add both top-level fields and `recorded_seconds` on every `days[]` and
 `months[]` row. Existing v1 ingest, distance, point counts, stops and geometry are unchanged.
 
-The label is **Czas w samochodzie**, with **na podstawie zapisu GPS** as its explanation.
+The console prefers corrected **Czas w samochodzie**. Expand **Zapis GPS i korekta**
+to inspect the raw duration. Older responses without a correction show the raw
+value with an explicit unavailable-correction label.
 This is observed GPS continuity, not an ignition or driver-presence measurement. It includes
 stationary records, including parking of ten minutes or more. Within each device and source
 `segment_id`, deduplicate measurement timestamps, sort them and form consecutive intervals
@@ -244,7 +251,7 @@ before/after each outer boundary, independently of geometry run context or displ
 Day/range timestamps and geometry/distance share a repeatable-read snapshot and revision.
 Late backfill recomputes from the immutable archive; no aggregate cache or schema migration
 is required. The bounded SQL timestamp query uses the existing device/time index. Day/range
-reads apply an 8-second statement timeout; calculation/read failure returns503, never zero.
+reads apply an 8-second statement timeout; calculation/read failure returns 503, never zero.
 The existing maximum 366-day range remains in effect.
 
 A successful new-backend calculation always returns a finite nonnegative number. Zero means
@@ -252,7 +259,7 @@ no qualifying intervals (including empty archives and isolated points). Absent f
 `null` from an older/unavailable backend mean unavailable; a client must never coerce them to
 zero. `point_count=0` is “Brak danych”; a single raw point may legitimately have zero seconds.
 Loading, failed requests, unavailable metrics and no observations are distinct UI states.
-Synthetic semantic examples are in `recorded-time-examples.json`; their response objects are
+Synthetic semantic examples are in [recorded-time-examples.json](recorded-time-examples.json); their response objects are
 explicitly projections of full responses, not replacements for map response shapes above.
 
 
@@ -260,13 +267,14 @@ explicitly projections of full responses, not replacements for map response shap
 
 Existing GPS envelopes/ACKs remain version 1 without any changed fields. The same authenticated
 POST /v1/ingest also accepts version 2 with exactly `version,device_id,lane,events`.
-`events` uses the RadioObservation shape in analytics.d.ts; every field is required and extra
-keys are rejected. `latest` contains one event, `backfill` 1..200, encoded body <=256 KiB.
+`events` uses [RadioObservation](analytics.d.ts) as shown in the [event fixtures](radio-observations-examples.json).
+Every field is required and extra keys are rejected. `latest` contains one event, `backfill` 1..200, encoded body <=256 KiB.
 All UUIDs are canonical lowercase. `sequence` and `elapsed_realtime_ms` are nonnegative safe
 integers. `observed_at` has the same UTC/range/future-clock validation as measured_at.
 Raw states are null or signed 32-bit integers. Identifier fields match `[A-Za-z0-9._:-]+`
 (profile 1..80, firmware 1..120). Android firmware_id is `sha256:` plus the lowercase SHA-256
-of the exact firmware/vendor version/signing identity recipe documented in docs/RADIO_POWER.md. Kinds are snapshot, transition and observer_lost.
+of the exact firmware/vendor version/signing identity recipe documented in [radio power](../../docs/RADIO_POWER.md).
+Unavailable vendor metadata yields `unavailable`. Kinds are snapshot, transition and observer_lost.
 No sender-supplied interpreted state is accepted. Observer epochs change on process/rebind
 restart and boot_id changes on full boot. First snapshots establish only a current baseline.
 
@@ -278,7 +286,10 @@ and emit existing SSE updates with affected dates; GPS latest is unchanged.
 
 Production has **no trusted interpretation profile by default**. Optional private runtime
 `power_profiles` entries bind `profile_id`, exact `firmware_id`, `validation_id`,
-`validated_at` and nonempty `states:[{acc_state,module1_state,state:'on'|'off'}]`.
+`validated_at` and `states:[{acc_state,module1_state,state:'on'|'off'}]`.
+[Backend configuration](../backend/src/config.ts) accepts up to 50 profiles,
+each with 2 to 32 distinct raw pairs covering both states. The Android file
+has its own schema and accepts up to 16 pairs. Keep registered pairs consistent.
 The validation ID is an immutable owner-held physical evidence reference. Diagnostic profiles
 cannot be enabled; OFF mappings with null module1_state (ACC-only) are rejected. Profile
 registrations are persisted in a write-once audit table: a changed body requires a new ID;
@@ -286,7 +297,7 @@ bootstrap and startup reject reused IDs with different mappings/evidence. Remova
 private runtime configuration revokes trust while preserving the audit record. Both Android and server require independent explicit audited registration;
 sender profile claims never grant trust. No physical ON/OFF mapping is currently validated.
 
-Correction metrics in analytics.d.ts are additive on day/range responses and each day/month
+Correction metrics in [analytics.d.ts](analytics.d.ts) are additive on day/range responses and each day/month
 row, analytics totals/periods/journeys and journey detail. Directional comparisons include mean
 and median raw recorded/corrected/excluded time. Distances, segmentation, elapsed time and
 speed averages retain their existing definitions. `recorded_seconds` remains the raw union
@@ -302,22 +313,7 @@ never clipped to a selected day or journey window. Unrelated source segments nee
 and only then clips to half-open Europe/Warsaw days, including DST. Late GPS or radio data
 can undo an earlier estimate. Detail returns clipped correction_intervals and reason categories.
 
-Trusted ON vetoes historical heuristics. Trusted telemetry for a candidate supplies only its
-actual covered OFF intervals; unknown holes are not filled by heuristic. OFF must survive
-three seconds, effective from its first observation, and overlap two successive stationary
-GPS fixes <=15 s apart, speed <=0.7 m/s, accuracy <=25 m and displacement <=15 m. Snapshots
-are expected every30 s, expire after45 s. Lost observer, epoch/boot change, nonconsecutive
-sequence, backwards/mismatched wall/monotonic clock or contradictory moving GPS breaks OFF
-coverage; no unbounded carry and no time before the first snapshot is reconstructed.
-
-Without trusted telemetry a historical tail qualifies only with observed stop span
-270 <= seconds <330 at segment end and a following measured gap >=600 s, or archive end
-at least600 s old by BOTH measurement and latest tail-observation server-receipt clocks. It needs >=40 points,
-all speeds present <=0.7, all accuracy <=25, >=90% speeds <=0.3, median accuracy <=10,
-all points <=15 m from its first point, every sample interval <=15 s, and >=2 good moving
-points (speed >=2, accuracy <=15) in the SAME segment in the preceding120 s,
-belonging to accepted positive-distance moving geometry edges (fixed-position speed spikes
-are insufficient).
-Remove min(300,span) from the END, intersected with recorded coverage. This remains estimated;
-open archive ends are provisional. No95% accuracy claim is established without independent
-100-case evaluation.
+See [parking correction and independent acceptance](../../docs/PARKING_TIME.md)
+for the measurement rules, estimator thresholds and limits on accuracy claims.
+The [implementation](../backend/src/in-car-time.ts) uses its own fixed thresholds
+and default stop derivation even when the map uses private derivation overrides.

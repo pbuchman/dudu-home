@@ -1,8 +1,10 @@
 # Street display and floating-panel acceptance
 
-The 1.5.1 card uses 18.75 sp street text, a static first row and a native marquee for an
+The current card uses 18.75 sp street text, a static first row and a native marquee for an
 overflowing second row. The [current contract](WHERE_AM_I.md#user-contract) and
-[emulator captures](UI_GALLERY.md#151-gallery) describe the updated presentation.
+[emulator captures](UI_GALLERY.md#current-160-gallery) describe the updated presentation.
+See [window sizes](WINDOW_LAYOUT.md) for active dimensions and [emulator checks](LOCAL_DEVELOPMENT.md#android-emulator)
+for the compact marquee test. The measurements below belong to the October candidate.
 
 ## October 2026 street and panel candidate
 
@@ -39,7 +41,7 @@ disabled for the focused overlay modes. As in `scripts/run-emulator-check.sh`, g
 POST_NOTIFICATIONS on API33+ before the complete suite; its notification-cancellation fixture
 requires a delivered notice. These checks never feed a fix to automation or dispatch an action.
 
-The current local run passed build, Android-test compilation, lint, host trip checks, the
+The October run passed build, Android-test compilation, lint, host trip checks, the
 complete native SafetyChecks suite and all three focused overlay phases (including viewport
 resize). Both computer OSM parser suites passed with the optional osmium dependency enabled
 (5 and 7 tests, no skips). Exact output, private presentation/reset trace and synthetic captures

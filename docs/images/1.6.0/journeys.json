@@ -1,0 +1,54 @@
+{
+  "application_commit": "0a5b2d050cc27432e14618188f9fa2c3734c17f3",
+  "working_tree_changes": true,
+  "build_sources_sha256": "63b30a9c24632220c93bd520aaab38a8073c96fe59ff98e60a1fe9a8f7babc48",
+  "version": "1.6.0",
+  "version_code": 40,
+  "capture_date": "2026-12-26",
+  "emulator_build_fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE2A.250530.026.D1/13818094:user/release-keys",
+  "dimensions": [
+    2000,
+    1200
+  ],
+  "density": 240,
+  "locale": "pl-PL",
+  "font_scale": 1.0,
+  "synthetic": true,
+  "builds": {
+    "standard_debug": {
+      "apk_sha256": "6540c1f38bcc7f811bf91bbe5fc50ae7078819441563f4be59b3f7acae31ebfc",
+      "instrumentation_apk_sha256": "f389e4b6335537e7ed4dfccb9ded197ddf789305593427b86a95d6c703d05d54",
+      "notes": "Standard source build with synthetic navigation and renderer fixtures.",
+      "files": [
+        "settings-menu.png",
+        "navigation-chooser.png",
+        "gate-cooldown.png",
+        "gate-error.png",
+        "cleaning-accepted.png",
+        "routine-uncertain.png",
+        "detection-departure.png",
+        "spotify-resuming.png"
+      ]
+    }
+  },
+  "files": [
+    "settings-menu.png",
+    "navigation-chooser.png",
+    "gate-cooldown.png",
+    "gate-error.png",
+    "cleaning-accepted.png",
+    "routine-uncertain.png",
+    "detection-departure.png",
+    "spotify-resuming.png"
+  ],
+  "file_sha256": {
+    "settings-menu.png": "aeb4d32828bc94419b80a792ecc2b6a8562f9947103a8ce2b5446075ea8313a7",
+    "navigation-chooser.png": "615f4b51b0b6b4352967d888de1839a7465f5cc2f280d9736065461501f67aa1",
+    "gate-cooldown.png": "64fb6cb4f3d9a52911f9be98384d94cf35dd7ba83fea454a2f64a8dca8e9d54c",
+    "gate-error.png": "0a73e3e6feffa11fabcd901e5c60c1dd708f8e5b20be2fc41b8fd397b5b4f0f5",
+    "cleaning-accepted.png": "a295846740c13e518de079acfa9ab4a046bf4a54d883099971d31cbbad761634",
+    "routine-uncertain.png": "e39e5b5f9b2076f200008f0180c1f3fad13620db14d8b6abbf8dda2b23bdb2ae",
+    "detection-departure.png": "714b77441ad2d2c5f4411637b3b479949c2b99b80994d5dfda95b7039ace7cc1",
+    "spotify-resuming.png": "9c57bd05719ec73b227029646c891b97f44171e9f1abc5fb833f5282651f6a5c"
+  }
+}

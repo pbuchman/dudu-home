@@ -1,8 +1,8 @@
 # DUDU startup recovery and private diagnostics
 
-## RC3 departure cycle and failure evidence
+## Departure cycle and failure evidence
 
-The code-23 candidate has an independent durable departure-cycle opportunity. A new boot
+The monitor maintains an independent durable departure-cycle opportunity. A new boot
 or confirmed increasing vendor wake permits fresh qualified GPS at parking, without an
 initial five-second stop. A first cycle observation establishes a conservative baseline;
 restart/update/menu entry, a repeated/rolled-back/unavailable counter or a GPS gap cannot
@@ -10,19 +10,14 @@ rearm a used opportunity. Media/manual Maps baselines cannot change it. Genuine 
 and qualified five-second parking standstill remain the route rearm; pre-send cancellation
 also needs its fresh baseline. See FUNCTIONAL.md for movement/accuracy/age/gap limits.
 
-Collect private diagnostics before manual app start or update after a missed action. RC3
-adds bounded transition/rejection reasons and correlated detector/reservation/executor state,
-plus read-only dump fields for cycle, GPS freshness and per-component locality evidence.
-The journal writes asynchronously through a bounded worker; it is not an action trigger.
-Unsent user-cancelled occurrences discard buffered diagnostics and retain no durable
-cancellation history. Do not confuse event recognition, dispatch, phone idle admission and
-actual dial. A three-second event still precedes the unchanged phone snapshot.
-
-The earlier directional/minimum-displacement departure checks can suppress an event when
-the configured gate is close to parking; the old pack lacks administrative locality
-boundaries. Those are code/data causes, not proof of the reported radio's exact failure.
-No current radio ADB access or installed version is confirmed for this candidate. Two real
-vendor wake cycles, good GPS before leaving and event-to-dial correlation remain pending.
+After a missed action, use the [read-only collector](OPERATIONS.md#read-only-failure-capture-before-opening-or-updating-the-app)
+before opening the app or updating it. General events use a bounded asynchronous
+writer. Attempt transitions and queue blockers have synchronous persistence.
+Cancelled attempts can leave [durable evidence](DIAGNOSTIC_JOURNALS.md) without
+consuming a reservation. Distinguish event recognition, dispatch, fresh idle
+admission and actual dial. A three-second movement event still precedes the
+phone snapshot. Older directional departure criteria and map coverage gaps
+cannot establish the exact cause of an unobserved radio incident.
 
 The read-only service dump exposes `startup`, `cycle_ready`, `departure_cycle`, `baseline`,
 `consumed`, `blocked`, `departure_reason`, `candidate_elapsed_ms` and coarse `gps_accuracy`,
@@ -42,25 +37,11 @@ or actual GPS values are printed.
 | `CANDIDATE`, `CONFIRMED` | Recognition progressing or event recognized; inspect dispatch and executor correlation next |
 
 Reason transitions carry startup/cycle counters and the current attempt ID when applicable;
-IDs are diagnostic correlation only. Buffered candidate rows are discarded on unsent user
-cancellation. No reason grants permission to skip phone idle, add another dial or reset state.
-
-Use `scripts/automation-diagnostics.py collect --serial DEVICE_SERIAL --output` with a new
-owner-only directory outside Git; OPERATIONS.md has the complete command. The tool reads
-only the private journal and allowlisted dump fields without starting the app or changing
-device state. `summarize` rebuilds the private process/attempt report locally. Preserve the
-original wall/elapsed observation times and its bounded-retention/process-death limitations.
-
-RC3 read-only collection passed on the emulator with 803 records and three correlated attempts.
-The monitor was unavailable in that synthetic stopped state; this does not verify its live
-dump or hardware capture. Current measured results are in VERIFICATION.md.
-
-Historical source 0.5.6 preserves the cycle adapter and baseline-zero fix below. Installation
-of 0.5.5/code 12 was confirmed September 14, but full wake acceptance is still pending.
-The media sequence now uses Spotify instead of HOME and independently reserves both targets.
-QUEUE task categories and attempt IDs record waiting, start and expiry; SPOTIFY categories
-report outcomes without metadata or tokens. See AUTOMATION_SEQUENCE and VERIFICATION.
-Earlier HOME evidence below describes preceding versions, not the current implementation.
+IDs correlate observations. No reason grants permission to skip phone idle,
+add another dial or reset state. The [collector](DIAGNOSTIC_JOURNALS.md) reads
+only the generic journal and allowlisted dump fields. The RC3 emulator capture
+correlated three attempts in 803 records but had no live monitor dump.
+See [verification](VERIFICATION.md) for versioned observations.
 
 ## First-wake baseline repair - 0.5.5, hardware acceptance pending
 
@@ -82,27 +63,27 @@ No hidden API, system-property write, new permission or alarm is used.
 JourneySession keeps the existing boot/wake_id/consumed keys. Missing baseline plus verified
 empty cold state writes zero without changing consumed. Missing baseline plus first numeric
 value writes that value without rearming. Only a strictly increasing numeric value atomically
-writes wake_id and consumed=false. Empty observations cannot overwrite an existing baseline.
+writes wake_id and clears both media reservations and the manual-navigation flag. Empty observations cannot overwrite an existing baseline.
 Updates never reconstruct a missed baseline from logs or elapsed time. A failed commit
 blocks that preferences object across all session instances for the process lifetime;
 even its possibly modified in-memory values cannot grant an attempt. No automatic restart.
 
 The monitor retains asynchronous single-flight reads and ignores callbacks after destruction.
 The first completed read releases the initial cycle barrier even if unavailable, preserving
-cold-boot behavior. Only REARMED cancels pending HOME and clears transient evidence/progress,
-not persisted route flags, phone cooldown or cleaning quotas. Baseline observations are inert.
+cold-boot behavior. A verified increase discards queued work and clears transient evidence and progress.
+It preserves the durable phone cooldown and cleaning quota. Baseline observations are inert.
 
 Diagnostics: VENDOR_BASELINE_ZERO, VENDOR_BASELINE_COUNTER, VENDOR_WAKE_REARM,
 VENDOR_CYCLE_UNAVAILABLE and VENDOR_CYCLE_INVALID_BOOT are category transitions with numeric
 cycle/ELIGIBLE fields only. Late successful baseline writes are recorded. Repeated unchanged
 reads are suppressed. YANOSIK_SESSION_STATE_WRITE_FAILED is emitted once per failed store
-and process. Existing two-file rotation remains unchanged; no raw property output is logged.
+and process. No raw property output is logged.
 
 Acceptance: update with preserved data/signature, full reboot, confirm automatic monitoring,
 fresh GPS and VENDOR_BASELINE_ZERO; drive to consume once; real sleep; first wake must record
 REARM with cycle 1, then one navigation attempt after fresh qualified movement. Repeat for
 cycle 2. A short interruption without a counter increase must not rearm. If Yanosik already
-works, expect no launch/HOME. Inspect the service and actual warning overlay, not only a
+works, expect no Yanosik launch. The current build never requests HOME. Inspect the service and actual warning overlay, not only a
 launch-request log. Do not inject counters, clear quotas or manually start the app as proof.
 
 Version 0.5.5 is not yet hardware accepted. Private failure evidence is archived outside Git.
@@ -166,7 +147,7 @@ has been saved on the radio and restarted monitoring after one actual ignition c
 4. Verify full boot separately; add a Launcher Start task for the same shortcut if needed.
    BOOT_COMPLETED alone is insufficient when the package is already force-stopped.
 5. Check monitoring and the private journal after a real off/on cycle without opening the
-   menu. Then check sustained motion, Yanosik's service/overlay and the previous radio screen.
+   menu. Then check sustained motion, Yanosik's service/overlay and Spotify playback.
 
 Invoking the shortcut is not proof of ignition and does not reset any quota. The service
 separately observes the real vendor sleep counter while awake. Missing vendor properties
@@ -180,10 +161,9 @@ precedes final acceptance. ACTION categories and IDs distinguish requested, acce
 skipped and final outcomes. Expired screen delivery is explicit and never retried. A banner
 does not prove the ignition task is configured or that Yanosik is actually running.
 
-App-private no-backup storage contains `diagnostics.txt` and one rotated previous file,
-approximately 128 KiB each. Each row contains wall time, monotonic time and category/counters.
-No position, bearing, street, phone fragment, credentials, request headers or response bodies
-are recorded. No export UI, cloud service or analytics is introduced.
+See [journal retention, fields and filtering](DIAGNOSTIC_JOURNALS.md) for the
+eight generic segments and separate private place trace. The following generic
+events help distinguish a startup failure from a rejected action.
 
 - `BOOT_RECEIVED`, `WAKE_ENTRY`, `MONITOR_CREATE`, `MONITOR_START`: how monitoring began.
 - `MONITOR_START_PERMISSIONS`, `MONITOR_START_MAINTENANCE`, `MONITOR_START_SYSTEM_BLOCKED`:
@@ -198,9 +178,9 @@ are recorded. No export UI, cloud service or analytics is introduced.
 
 Read through an authorized debug connection, directing output to an owner-only directory
 outside Git. Raw firmware logs can contain private data even when this journal does not.
-Back up before updates; never clear app data to investigate a missing event.
+Preserve diagnostics privately. Normal updates create no backups. Never clear app data to investigate a missing event.
 
-## Acceptance status
+## Historical acceptance of the original wake task
 
 Local build/lint and emulator checks pass, including persistent baseline/increasing/duplicate/
 rolled-back cycle handling and diagnostic input filtering. Synthetic detector controls cover
@@ -218,6 +198,6 @@ zero delay. Both persisted list entries were inspected and captured privately.
 Following renewed debugging authorization, the journal proved automatic monitoring after full
 reboot and one real ignition cycle, with fresh GPS and no manual app launch. The real movement
 banner and automatic return call passed; the owner confirmed gate opening. Yanosik's service
-started but its dashboard came forward. Version 0.5.1 replaces behind-task startup with the
-owner-approved normal launch plus one desktop request. Repeat wake and that new presentation
-require separate acceptance; one successful recovery is not proof of all power-cycle cases.
+started but its dashboard came forward. The intermediate desktop-return workaround
+was later replaced by the [current media sequence](YANOSIK.md). A single successful
+recovery cannot establish reliability across repeated wake cycles.

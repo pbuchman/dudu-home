@@ -2,29 +2,30 @@
 
 [Zasady Material 3 dotyczące dodawania i zmiany widoków, przykłady i testy](MATERIAL.md) · [Rejestr widoków](inventory.json)
 
-Prywatny POC React/TypeScript/Vite/MapLibre. Metry, postoje i podział na runy pochodzą
-z backendu. UI zmienia wyłącznie prezentację: km, format czasu Europe/Warsaw i próbkowanie
-geometrii zakresu. Nie używa ingest tokenu. Nie uruchamia kolektora ani instalacji na radiu.
+Prywatna konsola w React, TypeScript, Vite i MapLibre wyświetla historię GPS
+z serwera. Backend wyznacza dystans, postoje i ciągłe odcinki trasy. Przeglądarka
+przelicza metry na kilometry, formatuje czas w strefie Europe/Warsaw i upraszcza
+geometrię na mapie zakresu. Zapisuje tylko zmiany nazwanych miejsc. Nie używa
+tokenu radia ani nie steruje kolektorem.
 
 ## Instalacja i lokalne demo
 
-Instaluj z katalogu nadrzędnego `routebook`, używając wspólnego lockfile.
+Uruchom [demo z katalogu routebook](../README.md#run-the-synthetic-console).
+Na ekranie **Dzień** sprawdź trzyminutowy postój. Otwórz **Scenariusze demonstracyjne**
+i wybierz **Luka GPS**. Aplikacja powinna pokazać brak obserwacji bez postoju.
+Dla daty bez pomiarów kliknij **Aktualizacja SSE** i sprawdź, czy data pozostała
+bez zmian. Zatrzymaj Vite przed testami przeglądarkowymi.
 
-```sh
-cd ..
-npm ci
-cd ui
-ROUTEBOOK_DEMO=1 ROUTEBOOK_FIXTURES_PATH=../contract/fixtures.json npm run dev --workspaces=false
-```
-
-Serwer deweloperski słucha wyłącznie `127.0.0.1:5178`. Demo czyta wskazany plik kontraktu,
-nie zawiera jego własnej kopii. Kod demonstracyjny jest dostępny wyłącznie w trybie deweloperskim. W demo panel scenariuszy pozwala sprawdzić lukę GPS,
-postój dokładnie 180 s, północ, późne dane, błędną paczkę i zegar przyszły. Każdy przypadek
-ma nowy adapter i niezależne rewizje. Przyciski czasu/SSE/offline są jawnie demonstracyjne.
+[Adapter demonstracyjny](src/fixtures.ts) korzysta ze wspólnych
+[przykładów](../contract/fixtures.json). Obejmuje widoki **Dzień**, **Na żywo**
+i **Zakres**. Każdy scenariusz ma osobny stan i rewizję. **Analizy** wymagają
+odpowiedzi API. Zobacz [syntetyczne testy analiz](tests/analytics.browser.test.ts)
+oraz [zrzuty z komputera i telefonu](../../docs/ROUTEBOOK_GALLERY.md).
 
 ## Runtime prywatnego UI
 
-Budowanie nie potrzebuje żadnego klucza:
+Po instalacji zależności przejdź do katalogu `routebook/ui/`. Do zbudowania
+interfejsu nie potrzebujesz klucza mapowego.
 
 ```sh
 npm run build --workspaces=false
@@ -34,11 +35,11 @@ Wynik: `dist/`. Prywatny serwer powinien dostarczać na tym samym origin:
 
 - statyczne `dist/` oraz skompilowany worker MapLibre z `dist/assets/`;
 - `GET /routebook-config.json`, `Cache-Control: no-store`, z prywatnego pliku poza repo;
-- `GET /v1/latest`, `/v1/day`, `/v1/range`, `/v1/live` według CONTRACT.md;
+- `GET /v1/latest`, `/v1/day`, `/v1/range`, `/v1/live` według [kontraktu GPS](../contract/CONTRACT.md);
 - odczyty `/v1/analytics`, `/v1/analytics/journey` i prywatne CRUD `/v1/places`
   według [kontraktu analiz](../contract/ANALYTICS.md).
 
-Konfiguracja JSON ma tylko pola `mode` (`api`), `deviceId` (provisioned UUID), opcjonalnie
+Konfiguracja JSON zawiera `mode` (`api`), po sparowaniu `deviceId` (UUID instalacji) oraz opcjonalne
 `mapTilerKey` (klucz mapowy do przeglądarki) i `mapTilerStyle` (domyślnie `streets-v4`).
 Nie dodawać ingest tokenu, danych uwierzytelniających serwer lub innych sekretów do JSON.
 Klucz MapTiler jest z natury widoczny przeglądarce, odrębny od machine Bearer; przy wdrożeniu
@@ -46,15 +47,16 @@ ograniczyć go do prywatnego origin. Bez `mapTilerKey` UI działa z podsumowania
 stanem „Mapa niedostępna”. Błąd dostawcy także pozostawia podsumowania. Brak deviceId
 pokazuje ekran konfiguracji zamiast pozornych pustych danych. Nie ma publicznego UI.
 
-Lokalny adapter API można uruchomić z `ROUTEBOOK_RUNTIME_CONFIG=/absolute/private/config.json`.
-Vite dostarcza ten plik tylko w trybie dev; API należy wtedy wystawić przez ten sam origin
-(np. prywatny reverse proxy). Vite nie proxyuje API do wymyślonego adresu backendu.
-Po produkcyjnym build runtime JSON nadal jest obowiązkiem prywatnego serwera, a nie plikiem
-kopiowanym przez build do repo. Dla zwykłego prywatnego deploymentu nie włączać demo routes.
+Do lokalnego testu API możesz podać w `ROUTEBOOK_RUNTIME_CONFIG` ścieżkę do
+syntetycznego pliku **wyłącznie dla przeglądarki**. Vite udostępnia całą
+zawartość tego pliku. Nigdy nie wskazuj konfiguracji backendu ani danych
+działającej instalacji. W trybie deweloperskim skonfiguruj osobny lokalny
+serwer pośredniczący, aby UI i API miały wspólny adres. W działającej
+instalacji plik udostępnia [prywatny serwer](../docs/HOME_DEV.md).
 
-MapTiler Free: UI zachowuje tekstową atrybucję i logo linkujące do dostawcy. Nie zakłada
+Interfejs zachowuje tekstową atrybucję i logo linkujące do dostawcy. Nie zakłada
 stałych limitów planu. Style/tiles i logo idą do MapTiler, GeoJSON trasy pozostaje lokalnym
-źródłem MapLibre. Źródła:
+źródłem MapLibre. Żądania kafelków mogą ujawnić dostawcy oglądany obszar. Zobacz
 [MapLibre Vite/worker](https://maplibre.org/maplibre-gl-js/docs/),
 [MapTiler API](https://docs.maptiler.com/cloud/api/reference/),
 [atrybucja MapTiler](https://docs.maptiler.com/guides/map-design/attribution/add-attribution/).
@@ -63,7 +65,7 @@ stałych limitów planu. Style/tiles i logo idą do MapTiler, GeoJSON trasy pozo
 
 SSE snapshot oraz reconnect ponawiają wybrany odczyt. Aktualizacja odświeża wybór, jeśli
 affected_dates go obejmują lub rewizja przeskoczyła. Niższe rewizje są odrzucane. Świeżość
-używa server_time i monotonicznego czasu przeglądarki; po 30 s bez nowych zdarzeń pozycja
+używa server_time i monotonicznego czasu przeglądarki; gdy od pomiaru minie ponad 30 s, pozycja
 staje się „Ostatnio widziany”. future_clock nie dostaje znacznika live przed czasem pomiaru.
 Wybrana data nie przeskakuje na dzisiejszą po SSE. Klient EventSource reconnectuje natywnie;
 Last-Event-ID nie jest traktowany jako gwarancja replay.
@@ -82,22 +84,17 @@ przez północ nie jest sumowany ponownie: UI pokazuje także overlap_seconds da
 
 ## Weryfikacja
 
-```sh
-ROUTEBOOK_FIXTURES_PATH=../contract/fixtures.json npm test --workspaces=false
-ROUTEBOOK_DEMO=1 ROUTEBOOK_FIXTURES_PATH=../contract/fixtures.json npm run test:browser --workspaces=false
-```
+Wykonaj [testy jednostkowe, przeglądarkowe i przykład](MATERIAL.md#verification)
+z katalogu `routebook/`. Testy uruchamiają własny serwer i wymagają wolnego
+portu 5178. Zostaw wyniki poza repozytorium. Do publikacji wybierz wyłącznie
+sprawdzone, syntetyczne kadry według [instrukcji galerii](../../docs/ROUTEBOOK_GALLERY.md).
 
-Przy pierwszym lokalnym odbiorze: `npx --workspaces=false playwright install chromium`.
-Aby użyć zainstalowanego Google Chrome, ustaw `ROUTEBOOK_CHROME=1`. Testy przeglądarkowe
-korzystają z wbudowanego pliku `contract/fixtures.json`. Wymagają wolnego portu 5178
-oraz braku zmiennych `ROUTEBOOK_RUNTIME_CONFIG` i `ROUTEBOOK_TEST_URL`. Wersję produkcyjną
-z lokalnymi atrapami API sprawdza się przez [izolowany podgląd](MATERIAL.md#verification). Dowody/screenshoty i raport JSON są domyślnie w `/tmp/dudu-routebook-14-ui/`
-(lub katalogu `ROUTEBOOK_UI_EVIDENCE_DIR` poza repo); wyniki odbioru w `../../docs/VERIFICATION.md`.
-Testy API/SSE/mapy korzystają wyłącznie z syntetycznych odpowiedzi. Logo/style w testach są
-mockiem, nie odbiorem MapTiler. Live backend, host prywatny i radio wymagają integratora.
+Odpowiedzi API, zdarzenia SSE i styl mapy w testach UI są syntetyczne.
+[Osobny test integracyjny](../README.md#real-local-androidbackendui-acceptance)
+łączy emulator z lokalnym serwerem i bazą. Żaden z tych testów nie potwierdza
+dostępności rzeczywistego dostawcy map ani działania radia.
 
-
-## Dziennik i analizy 1.4
+## Dziennik i analizy
 
 Zakładka **Analizy** pobiera metryki bezpośrednio z pełnych obserwacji backendu;
 nie wylicza ich z uproszczonej mapy zakresu. Dzień, tydzień od poniedziałku i miesiąc
@@ -170,9 +167,7 @@ formatowania sekund, bez zawijania po 24 godzinach.
 `recorded-time.browser.test.ts` używa wyłącznie wymyślonych odpowiedzi API dla
 dnia 14 października (45 min), 15 października (10 min) i sumy 55 min. Sprawdza
 też SSE po późnym dosłaniu danych, opóźnioną odpowiedź starego wyboru, błąd,
-brak/null/zero oraz desktop i telefon. Browser plugin not available: użyto
-istniejącego Playwright Chromium, bez dodawania zależności przeglądarkowych.
-Dowody zapisywać poza repo przez `ROUTEBOOK_UI_EVIDENCE_DIR`.
+brak/null/zero oraz desktop i telefon.
 
 `corrected-time.browser.test.ts` sprawdza dzień → zakres/tabelę → analizy okresów,
 szczegóły podróży i porównania kierunkowe, cofnięcie szacunku przez backlog,

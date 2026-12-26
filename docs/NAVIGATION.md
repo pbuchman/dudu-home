@@ -1,6 +1,6 @@
 # Three private Google Maps navigation slots
 
-Version `1.1.0` supports up to twelve destinations per navigation slot. Slot order is
+Dudu Home supports up to twelve destinations per navigation slot. Slot order is
 always 1, 2, 3. Zero destinations shows the existing empty tile; one opens Maps directly;
 two or more opens a modal in file order. The list length determines behavior, without a toggle.
 The modal dims and blocks the underlying app; X, Back and outside touch cancel without navigating.
@@ -8,10 +8,9 @@ Long lists scroll with a fixed header/close control. Destination rows show a nam
 address and generic pin. Only choosing a row requests Maps. All three navigation slots support
 groups; gate and cleaning action tiles are unrelated.
 
-![Destination selector - synthetic emulator capture](images/navigation-groups.png)
-
-[Single destinations](images/navigation-populated.png) · [Empty slots](images/navigation-empty.png).
-All public screenshots contain invented labels and synthetic points, never configured places.
+See the [current emulator gallery](UI_GALLERY.md) for the menu and chooser.
+The [original selector](images/navigation-groups.png), [single destinations](images/navigation-populated.png)
+and [empty slots](images/navigation-empty.png) show the historical layout with invented data.
 
 ## File configuration
 
@@ -115,9 +114,11 @@ its association with the owner's configured destinations is private.
    PY
    ```
 
-4. Install the compatible APK through the normal no-backup updater, then use the document picker or the
-   complete `configure-device.py --navigation` command in OPERATIONS.md. Import is inert;
-   opening the menu consumes staged configuration without calling or cleaning.
+4. Check compatibility **before** changing the installed list. If an APK update is
+   needed, the [normal updater](OPERATIONS.md) requires the full navigation file
+   matching the radio. Finish the update with that file first. On a compatible APK
+   use the document picker or configuration-only import with the revised full file.
+   If the current configuration cannot be matched, stop and resolve the difference.
 5. Verify zero/one/many behavior, order and each actual Maps target privately on the device.
    A successful intent is not proof of active route guidance. Keep screenshots and raw logs local.
 6. Before publication, scan against the complete private file (including group labels and every
@@ -176,12 +177,18 @@ the selector. Cancellation leaves media opportunities untouched.
 
 Before launching, Dudu Home durably consumes pending Yanosik/Spotify startup opportunities.
 Queued media work and a pending Spotify resume are cancelled; an already-playing session is
-not stopped. Gate/cleaning rules and pending home work remain unchanged. The choice survives
+not stopped. Gate admission is unchanged. The manual navigation flag also defers queued
+automatic cleaning until its normal deadline. An unsent expiry leaves the day available.
+Manual routines remain independent. The choice survives
 process restart. A fresh vendor observation first establishes a baseline so that a delayed
 read from the current wake cannot undo the choice. A later increasing wake counter or full
 system boot can rearm media. If the radio sleeps before that baseline is observed, media may
 conservatively stay suppressed through the next wake. No timer or menu return rearms it.
 If the durable reservation fails, Maps is not launched and a storage error is shown.
+
+This describes public source. A separately installed local variant may start media
+and return to an existing Maps route. Verify actual behavior before replacement.
+A higher version code alone cannot establish compatibility.
 
 ## Privacy and verification
 

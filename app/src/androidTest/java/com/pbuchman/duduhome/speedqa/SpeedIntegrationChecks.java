@@ -118,8 +118,10 @@ public final class SpeedIntegrationChecks extends Instrumentation {
         capture("menu");
         mode("ok");
         Activity speed = startSpeed();
-        await(() -> count("down") > 0, 14_000, "first HTTPS download reached fixture");
+        // Label before the ping samples finish. An idle main thread immediately after
+        // setText can still leave the previous provider in the captured display frame.
         if (galleryLabel) addGalleryLabel(speed);
+        await(() -> count("down") > 0, 14_000, "first HTTPS download reached fixture");
         check(!HomeActions.busy(), "manual speed test holds no action lease");
         check(shown(speed, "speed_cancel"), "running UI exposes cancellation");
         capture("running");
