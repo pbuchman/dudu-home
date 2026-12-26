@@ -1,0 +1,58 @@
+{
+  "application_commit": "e88712bb8400fe1228ecd46ef3335f968560a4dc",
+  "working_tree_changes": true,
+  "build_sources_sha256": "edd5ae386a4bfcab6220570c3dd5e14f30e979d6d96910449eca0308e1f75252",
+  "version": "1.6.0",
+  "version_code": 40,
+  "capture_date": "2026-12-26",
+  "emulator_build_fingerprint": "google/sdk_gphone64_arm64/emu64a:16/BE2A.250530.026.D1/13818094:user/release-keys",
+  "dimensions": [
+    2000,
+    1200
+  ],
+  "density": 240,
+  "locale": "pl-PL",
+  "font_scale": 1.0,
+  "synthetic": true,
+  "builds": {
+    "standard_debug": {
+      "apk_sha256": "6540c1f38bcc7f811bf91bbe5fc50ae7078819441563f4be59b3f7acae31ebfc",
+      "instrumentation_apk_sha256": "95ca844f1d39e3245916811ab4aa00798e9c406d9ea398c4022d95a39b223029",
+      "notes": "Standard source build with synthetic navigation and renderer fixtures. Street frames use the map drawn by the test APK.",
+      "files": [
+        "home-speed.png",
+        "street-two-line.png",
+        "street-marquee-a.png",
+        "street-marquee-b.png",
+        "street-full-after-tap.png"
+      ]
+    },
+    "loopback_https_fixture_debug": {
+      "apk_sha256": "e07d4968ba0e8ea11160a7b04df5787b02d9bec7c682460b6501dbc7a3028a7c",
+      "instrumentation_apk_sha256": "82c66467269a3d0942752fa5fd3a3f9f4badf2942f0a10bd88fe2d805cbc0d28",
+      "notes": "Same application source with emulator-only loopback TLS trust. Instrumentation labels local synthetic measurements in the provider field.",
+      "files": [
+        "speed-running.png",
+        "speed-result.png"
+      ]
+    }
+  },
+  "files": [
+    "home-speed.png",
+    "speed-running.png",
+    "speed-result.png",
+    "street-two-line.png",
+    "street-marquee-a.png",
+    "street-marquee-b.png",
+    "street-full-after-tap.png"
+  ],
+  "file_sha256": {
+    "home-speed.png": "b66a687dcf30e739e43019d26d5550e56118b37856a892e99e8a107026cb6f21",
+    "speed-running.png": "1e08a99460ddceca28dde386abc81d33f0c862d77eb985859c7286745cb8d8e2",
+    "speed-result.png": "1234b9dd0b008950af7bd62c1a95cfd0f2f3a852392357f8b1b8c2a9c1e343e3",
+    "street-two-line.png": "b786cb291a1556979de93cc4c962bad9d27ab9199ea18f3cef50ffadbfb45335",
+    "street-marquee-a.png": "3f7388495269882718cdc973bcc62440c508e521ecbafc7533cb3f1e403b61da",
+    "street-marquee-b.png": "e160c54f0099be9741fd51990024c8d064c4005871c6ac2baee3aa26ee39d35c",
+    "street-full-after-tap.png": "efc2d4d028da46ecce989e65a3f193935149b5bd07af81998abde246945ab28a"
+  }
+}

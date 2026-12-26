@@ -87,7 +87,7 @@ def capture_speed(serial, env, version, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--release", action="store_true", help="capture only the seven 1.5.1 additions on API 36")
+    parser.add_argument("--release", action="store_true", help="capture only the seven 1.6.0 additions on API 36")
     args = parser.parse_args()
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
                or Path.home() / "Library/Android/sdk")
@@ -136,8 +136,8 @@ def main():
     standard_hash = installed_apk_hash(PACKAGE, APP_APK)
     standard_test_hash = installed_apk_hash(PACKAGE + ".test", TEST_APK)
     version = version_information(run("shell", "dumpsys", "package", PACKAGE))
-    if args.release and version != {"version": "1.5.1", "version_code": 38}:
-        raise RuntimeError("--release captures require version 1.5.1 and code 38")
+    if args.release and version != {"version": "1.6.0", "version_code": 40}:
+        raise RuntimeError("--release captures require version 1.6.0 and code 40")
     run("shell", "pm", "clear", PACKAGE)
     run("shell", "pm", "clear", PACKAGE + ".test")
     run("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--user", "0", "--locales", LOCALE)
@@ -153,7 +153,7 @@ def main():
         raise RuntimeError(report)
     print(report, flush=True)
 
-    target = ROOT / "build/ui-checks" / ("gallery-1.5.1" if args.release else "gallery")
+    target = ROOT / "build/ui-checks" / ("gallery-1.6.0" if args.release else "gallery")
     target.mkdir(parents=True, exist_ok=True)
     remote = f"/sdcard/Android/data/{PACKAGE}/files"
     standard_captures = STANDARD_CAPTURES if args.release else json.loads(

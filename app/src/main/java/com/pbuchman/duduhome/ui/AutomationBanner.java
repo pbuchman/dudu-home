@@ -44,6 +44,20 @@ public final class AutomationBanner {
         bar.setVisibility(ProgressModel.terminal(state.phase()) || state.phase() == Phase.WAITING ? View.GONE : View.VISIBLE);
         Button cancel = view.findViewById(R.id.banner_cancel_attempt);
         boolean cancellable = ProgressBus.cancellable(state);
+        // The menu can still be scrolled to a shortcut after a chooser closes.
+        // Reveal a newly available inline cancel action once, without stealing focus.
+        if (!compact && cancellable && cancel.getVisibility() != View.VISIBLE) {
+            cancel.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                @Override public void onLayoutChange(View v, int l, int t, int r, int b,
+                        int oldL, int oldT, int oldR, int oldB) {
+                    v.removeOnLayoutChangeListener(this);
+                    v.post(() -> {
+                        if (v.isShown()) v.requestRectangleOnScreen(
+                                new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight()), true);
+                    });
+                }
+            });
+        }
         cancel.setVisibility(cancellable || state.phase() == Phase.CANCELLING ? View.VISIBLE : View.GONE);
         cancel.setEnabled(cancellable);
         cancel.setText(state.phase()==Phase.CANCELLING?view.getContext().getString(R.string.cancelling_attempt):compact?"Anuluj":view.getContext().getString(R.string.cancel_attempt));

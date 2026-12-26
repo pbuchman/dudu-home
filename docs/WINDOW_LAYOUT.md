@@ -1,5 +1,17 @@
 # App-owned windows and content sizing
 
+## 1.6.0 layout and evidence
+
+[Material 3](MATERIAL.md) defines the shared roles. The main and shortcut rows
+stack below 600 dp times the font scale (minimum factor one). The photograph
+then moves beside its label. The setup column caps at 600 dp. Edge-to-edge
+roots apply safe areas once. The inline banner reveals its cancel action when
+it first becomes available. The [current tests](VERIFICATION.md) capture
+27 states per profile. Earlier measurements below belong to their original builds.
+
+## Inherited sizing
+
+
 The current app-owned layout incorporates the code-31 content sizing and the code-38
 passive street overlay. Code 31 widened floating and inline automation messages to give
 longer Polish text room alongside cancellation. Code 38 adjusts the street card's typography,

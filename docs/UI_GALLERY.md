@@ -1,10 +1,40 @@
 # Application gallery
 
+## Current 1.6.0 gallery
+
+The two Android menus use the same synthetic destination fixture, 2000 × 1200 px,
+240 dpi, pl-PL and standard text. The original menu comes from the 1.5.1 gallery.
+The setup comparison uses e88712b and code 40. Routebook uses the same synthetic
+diary, Chromium engine, desktop viewport and dark preference on both sides.
+The previous console stayed light. The map provider is deliberately absent.
+
+| Before | After |
+| --- | --- |
+| ![Earlier four actions and shortcuts](images/1.5.1/home-speed.png) | ![Photographic actions and shortcuts](images/1.6.0/home-speed.png) |
+| ![Original empty validation error](images/1.6.0/number-before.png) | ![Error below the outlined field](images/1.6.0/number-after.png) |
+| ![Original synthetic diary](images/1.6.0/diary-before.png) | ![Current synthetic diary in dark mode](images/1.6.0/diary-after.png) |
+
+| In progress | Complete |
+| --- | --- |
+| ![Local HTTPS test running](images/1.6.0/speed-running.png) | ![Local HTTPS test results](images/1.6.0/speed-result.png) |
+| ![Two static lines on a fictional map](images/1.6.0/street-two-line.png) | ![Full passive view after tap](images/1.6.0/street-full-after-tap.png) |
+| ![Scrolling second line, first frame](images/1.6.0/street-marquee-a.png) | ![Scrolling second line, later frame](images/1.6.0/street-marquee-b.png) |
+
+Run the [native commands](MATERIAL.md#runnable-examples-and-checks) on a disposable
+API 36 emulator with validated Wi-Fi and OpenSSL on the host. The last command
+writes build/ui-checks/gallery-1.6.0. The [capture manifest](images/1.6.0/manifest.json)
+covers its seven frames. It identifies the source digest, standard build and local
+HTTPS fixture separately. Test speeds describe loopback only. The comparison pairs
+also use window-invalid from the radio window tests and dark-1586-diary from the
+[web matrix](../routebook/ui/MATERIAL.md#verification). See [measurements](VERIFICATION.md).
+Review synthetic content and pixels before copying any file.
+
+
 These are emulator screenshots of the Android app using invented data. The gallery records
 rendering, the location-card tap and a controlled HTTPS test. Physical DUDU7 acceptance is
 tracked in the [verification ledger](VERIFICATION.md).
 
-## Current 1.5.1 gallery
+## 1.5.1 gallery
 
 Captured at 2000 × 1200, 240 dpi, pl-PL app locale and font scale 1.0. The menu, street card
 and passive trip screen use the standard source build of **1.5.1 / code 38**. The three card
@@ -32,7 +62,7 @@ status, build and capture source digest, emulator build fingerprint and PNG hash
 | --- | --- |
 | ![First marquee frame with fixed first row](images/1.5.1/street-marquee-a.png) | ![Later marquee frame with the second row further along](images/1.5.1/street-marquee-b.png) |
 
-Run the changed-views capture on a dedicated Android API 36 emulator:
+To reproduce this historical gallery, check out v1.5.1 first. Use a dedicated API 36 emulator.
 
 ```sh
 python3 scripts/capture-readme.py emulator-5554 --release

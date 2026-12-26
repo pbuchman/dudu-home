@@ -1,5 +1,7 @@
 # Routebook UI
 
+[Zasady Material 3 dotyczące dodawania i zmiany widoków, przykłady i testy](MATERIAL.md) · [Rejestr widoków](inventory.json)
+
 Prywatny POC React/TypeScript/Vite/MapLibre. Metry, postoje i podział na runy pochodzą
 z backendu. UI zmienia wyłącznie prezentację: km, format czasu Europe/Warsaw i próbkowanie
 geometrii zakresu. Nie używa ingest tokenu. Nie uruchamia kolektora ani instalacji na radiu.
@@ -16,7 +18,7 @@ ROUTEBOOK_DEMO=1 ROUTEBOOK_FIXTURES_PATH=../contract/fixtures.json npm run dev -
 ```
 
 Serwer deweloperski słucha wyłącznie `127.0.0.1:5178`. Demo czyta wskazany plik kontraktu,
-nie zawiera jego własnej kopii. W demo panel scenariuszy pozwala sprawdzić lukę GPS,
+nie zawiera jego własnej kopii. Kod demonstracyjny jest dostępny wyłącznie w trybie deweloperskim. W demo panel scenariuszy pozwala sprawdzić lukę GPS,
 postój dokładnie 180 s, północ, późne dane, błędną paczkę i zegar przyszły. Każdy przypadek
 ma nowy adapter i niezależne rewizje. Przyciski czasu/SSE/offline są jawnie demonstracyjne.
 
@@ -86,8 +88,10 @@ ROUTEBOOK_DEMO=1 ROUTEBOOK_FIXTURES_PATH=../contract/fixtures.json npm run test:
 ```
 
 Przy pierwszym lokalnym odbiorze: `npx --workspaces=false playwright install chromium`.
-Browser plugin nie był dostępny; QA używa Playwright Chromium. Testy wymagają oryginalnych
-fixtures przekazanych ścieżką. Dowody/screenshoty i raport JSON są domyślnie w `/tmp/dudu-routebook-14-ui/`
+Aby użyć zainstalowanego Google Chrome, ustaw `ROUTEBOOK_CHROME=1`. Testy przeglądarkowe
+korzystają z wbudowanego pliku `contract/fixtures.json`. Wymagają wolnego portu 5178
+oraz braku zmiennych `ROUTEBOOK_RUNTIME_CONFIG` i `ROUTEBOOK_TEST_URL`. Wersję produkcyjną
+z lokalnymi atrapami API sprawdza się przez [izolowany podgląd](MATERIAL.md#verification). Dowody/screenshoty i raport JSON są domyślnie w `/tmp/dudu-routebook-14-ui/`
 (lub katalogu `ROUTEBOOK_UI_EVIDENCE_DIR` poza repo); wyniki odbioru w `../../docs/VERIFICATION.md`.
 Testy API/SSE/mapy korzystają wyłącznie z syntetycznych odpowiedzi. Logo/style w testach są
 mockiem, nie odbiorem MapTiler. Live backend, host prywatny i radio wymagają integratora.

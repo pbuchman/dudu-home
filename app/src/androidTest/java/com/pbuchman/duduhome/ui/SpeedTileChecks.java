@@ -136,7 +136,7 @@ public final class SpeedTileChecks extends Instrumentation {
                                      int widthDp, boolean enlargeText) {
         panel.render(widthDp);
         check(row.getChildCount() == MENU_TILES.length, "three destination slots and one speed tile");
-        boolean narrow = widthDp < 600;
+        boolean narrow = widthDp < 600 * Math.max(1f, screen.getResources().getConfiguration().fontScale);
         check(row.getOrientation() == (narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL), "row orientation");
         for (int index = 0; index < MENU_TILES.length; index++) {
             check(row.getChildAt(index).getId() == MENU_TILES[index], "shortcut order");

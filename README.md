@@ -15,7 +15,13 @@ call or fresh evidence that the gate area no longer applies. No fixed delay bypa
 Spotify stays on screen; there is no additional desktop request. A manual Maps choice suppresses
 pending media startup so it cannot cover the chosen navigation.
 
-**Source release `1.5.1` (code 38).** No public APK. The owner reported that the code 37
+**Source release `1.6.0` (code 40).** The four main actions and Routebook now
+share a Material 3 design with photographic task artwork. The console follows
+the system color scheme. The radio keeps its night palette.
+[Before and after](docs/UI_GALLERY.md) · [Release notes](docs/RELEASE_1_6_0.md) · [Contributor guide](docs/MATERIAL.md).
+Physical verification is separate from the synthetic captures.
+
+**Earlier source release `1.5.1` (code 38).** No public APK. The owner reported that the code 37
 preview worked on DUDU7. Emulator checks for code 38 included an in-place upgrade from code 37.
 Physical installation, street-card readability and touch, and natural first-fix departures
 still need separate code 38 checks on the radio. [Verification ledger](docs/VERIFICATION.md#stable-151--code-38).
@@ -47,7 +53,7 @@ Release checks cover Android, the existing v1 collector and private Routebook an
 PR/main/tag publication gates are enforced separately. [Evidence and limits](docs/VERIFICATION.md)
 distinguish emulator/server verification from physical-radio acceptance.
 
-![Dudu Home 1.5.1 menu with the Test internetu shortcut and invented destinations](docs/images/1.5.1/home-speed.png)
+![Dudu Home 1.6.0 menu with the Test internetu shortcut and invented destinations](docs/images/1.6.0/home-speed.png)
 
 The current screenshots use invented data on an Android emulator. The two internet-test
 screens show a controlled local HTTPS measurement. The overlay frames use a fictional map
@@ -55,11 +61,11 @@ drawn by the test APK. [Current gallery, historical screenshots and build proven
 
 | Local test running | Local test result |
 | --- | --- |
-| ![Internet test running with an explicitly labeled synthetic measurement](docs/images/1.5.1/speed-running.png) | ![Synthetic local speed-test result](docs/images/1.5.1/speed-result.png) |
+| ![Internet test running with an explicitly labeled synthetic measurement](docs/images/1.6.0/speed-running.png) | ![Synthetic local speed-test result](docs/images/1.6.0/speed-result.png) |
 | **Static two-line card** | **Full street after tapping** |
-| ![Two static street rows over a synthetic map](docs/images/1.5.1/street-two-line.png) | ![Full passive location screen with the invented long street](docs/images/1.5.1/street-full-after-tap.png) |
+| ![Two static street rows over a synthetic map](docs/images/1.6.0/street-two-line.png) | ![Full passive location screen with the invented long street](docs/images/1.6.0/street-full-after-tap.png) |
 
-[Compare two frames of the scrolling street row](docs/UI_GALLERY.md#current-151-gallery).
+[Compare two frames of the scrolling street row](docs/UI_GALLERY.md#current-160-gallery).
 
 ## Routebook build
 
@@ -255,6 +261,8 @@ Check private archives and diagnostics before sharing: firmware-generated logs m
 even when Dudu Home does not log it. Automated privacy scans supplement manual review.
 
 ## Documentation for the next developer
+
+- [Material 3 for Android](docs/MATERIAL.md) and [Routebook](routebook/ui/MATERIAL.md).
 
 - [Where am I](docs/WHERE_AM_I.md): trip sessions, OSM/Photon, distance and background priority.
 - [Current and historical gallery](docs/UI_GALLERY.md): synthetic emulator captures and reproduction.

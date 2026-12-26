@@ -1,6 +1,25 @@
 # Dudu Home - wygląd i materiały
 
-## Current 1.5.1 menu and location card
+## 1.6.0 • Material 3
+
+Use the [shared design rules](MATERIAL.md) and [current gallery](UI_GALLERY.md).
+Keep the launcher mark, navy gradient, sand gate, mint cleaning, sky mop and
+the four-column action order. Seven purpose-made generated images use the
+lighting, material detail and framing of studio product photography. They depict
+a metal gate, white robot, separate mop with blue pad and tank, compass on
+fictional paper map, model house, racket with ball and physical gauge.
+These are synthetic assets. They document neither specific hardware nor places.
+
+The four large art files in drawable-nodpi use 512 px maximum dimension.
+House, sport and speed use 320 px. Preserve alpha, consistent scale and clear
+silhouettes on each tile. Routebook uses the same compass at 320 px. Keep
+controls such as Close, Back, Retry, Settings and connection type as high
+contrast vectors at small sizes. Name each action once on its parent. Retain
+the address card geometry, native marquee and independent hide action.
+The following earlier designs describe historical builds.
+
+
+## 1.5.1 menu and location card
 
 The four main actions stay in the first row. **Test internetu** appears alongside the
 navigation shortcuts and opens a separate native screen. Its running and result states show
@@ -33,7 +52,7 @@ The October 9 street-only captures in `docs/images/cancellation` identify their
 code 21 implementation build. The earlier three-tile assets below are also historical.
 
 
-## Kierunek
+## Kierunek historyczny
 
 To panel trzech konkretnych akcji i trzech celów nawigacji w samochodzie, nie dashboard smart home. Duże cele dotykowe,
 krótkie podpisy, rozpoznawalne ilustracje i brak rozpraszających animacji w stanie spoczynku.
@@ -89,7 +108,7 @@ przezroczystości i są skopiowane do repozytorium. Nie wykorzystano zdjęć dom
 map, danych lokalizacyjnych ani zrzutów prywatnej aplikacji. Robot jest ilustracją, nie
 deklaracją fotograficznej zgodności z konkretnym modelem. Oryginały zachowano poza projektem.
 
-## Prompty finalnych materiałów
+## Historyczne prompty materiałów
 
 ### Brama
 
@@ -125,7 +144,7 @@ glossy blue water droplet just above the robot, fully inside frame. Show a subtl
 watery swoosh beside its base, not a puddle. No words, no logos, no extra objects. This is a
 distinct companion tile for manual mopping in the same app. Highest quality, keep transparent alpha.
 
-## Materiały nawigacji
+## Historyczne materiały nawigacji
 
 `art_navigation_home.png`, `art_navigation_squash.png` i `art_navigation_pin.png` to nowe
 wygenerowane ilustracje na przezroczystym tle: budynek z pinezką, rakiety z piłką oraz zwykła

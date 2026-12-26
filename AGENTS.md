@@ -110,3 +110,11 @@ Do not replace the deployed server or pair a radio merely by publishing code.
 
 Codex: On the first request of a new chat, use `set_thread_title` to set a concise Polish title.
 Format: `[DUDU] Kontekst • Temat` (max 65 characters). Preserve manually assigned titles.
+
+## Material 3
+
+For UI work start with [docs/MATERIAL.md](docs/MATERIAL.md). For Routebook use
+[routebook/ui/MATERIAL.md](routebook/ui/MATERIAL.md) and its runnable isolated
+example. For Android check [docs/android-views.json](docs/android-views.json).
+Register real surfaces and journeys in the relevant inventory. Keep exercises
+outside production. Change a shared rule, example, guidance and test together.

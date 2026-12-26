@@ -1,5 +1,16 @@
 # Change history
 
+## 1.6.0 (code 40)
+
+- Apply one Material 3 design to the Android panel and Routebook. Replace task artwork
+  with seven generated photographic cutouts and redraw small controls.
+- Preserve the four actions, three destination slots, internet test, private forms and
+  trip overlay. Reveal a newly available inline cancellation action on a scrolled menu.
+- Add a dark scheme to Routebook. Protect place edits while a save is pending.
+  Provide [native and web contributor guides](docs/MATERIAL.md), checks and a
+  [before and after gallery](docs/UI_GALLERY.md).
+
+
 ## 1.5.1 (code 38)
 
 - Add **Test internetu** for manual HTTP latency, download and upload measurement on

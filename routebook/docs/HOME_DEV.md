@@ -40,6 +40,50 @@ change public ingest, tailnet routes, device identity, credentials or the raw ar
 Keep the backup, source/image receipt, APK and live screenshots private. Physical Android
 installation is a separate operation; the existing radio continues to use v1 ingestion.
 
+## Updating just the web application on a paired installation
+
+Use this path when the running backend already implements the reviewed contract.
+Check the backend image revision against its actual source, including its package,
+SQL and API types. A synchronized directory can predate an independent backend
+release. Preserve the running backend, its error reporting revision, the database
+and all four private configuration files. If these conditions fail, stop the UI
+update and review the full deployment path. Never silently change to a full deployment.
+
+1. Follow steps 1 and 2 above, including the backup, and record all three running
+   container IDs, start times and image IDs. Keep both rollback tags. Confirm private
+   HTTPS works and the initial backend and DB are healthy. Check for extra files in
+   the source directories, including obsolete assets that sync preserves.
+2. From a clean export of the exact reviewed and CI-verified merged SHA, in
+   `routebook/`, compute the manifest digest before copying the source.
+
+   ```sh
+   python3 deploy/test-templates.py
+   python3 deploy/sync-source.py --manifest-only
+   python3 deploy/sync-source.py --host YOUR_SSH_ALIAS
+   ```
+
+3. On the host, compare the transferred `deploy/source-manifest.json` SHA-256
+   with the local digest and verify each file against it before executing any
+   transferred scripts. In the transferred `routebook/` directory, pass the full
+   lowercase commit SHA and the local lowercase manifest digest.
+
+   ```sh
+   ./deploy/start-runtime.sh --h3-authorized --web-only "$SHA" "$MANIFEST_SHA256"
+   ```
+
+   The build repeats the manifest check, rejects extra build inputs and tags
+   only the web image. Compose replaces only web with `--no-deps`. The launcher
+   checks its image ID and labels `org.opencontainers.image.revision` and
+   `routebook.source-manifest-sha256` before probing health. The build stage
+   still type-checks shared inputs. No database bootstrap or backend restart runs.
+4. Perform step 4 above. Independently compare private HTTPS index and referenced
+   bundle bytes against the running web image. Verify the image labels, unchanged
+   backend and DB IDs and start times, prior archive rows (allow new arrivals) and
+   configuration digests. Record only sanitized results outside Git. To recover
+   from a failed web replacement, restore the previous source and web tag from the
+   matching receipt and run `./deploy/compose.sh up -d --no-deps web`. Check the
+   original web image ID and health. Never restore an older database or re-pair the radio.
+
 ## Initial installation
 
 1. From routebook/, run `npm ci`, `npm run build`, `npm test` and deployment template tests.

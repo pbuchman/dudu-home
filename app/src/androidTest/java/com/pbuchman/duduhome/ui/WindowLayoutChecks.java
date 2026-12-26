@@ -7,6 +7,8 @@ import android.hardware.display.DisplayManager;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
+import android.view.accessibility.AccessibilityNodeInfo;
+import com.pbuchman.duduhome.speed.SpeedConnection;
 import com.pbuchman.duduhome.R;
 import com.pbuchman.duduhome.automation.*;
 import com.pbuchman.duduhome.gate.GateNumberStore;
@@ -29,32 +31,151 @@ public final class WindowLayoutChecks {
         if(error.get()!=null)throw new AssertionError(error.get());
         test.waitForIdleSync();
     }
+    private final JSONObject trees = new JSONObject();
+
+    // Record only app-owned semantics. Never export editable values or another app's window.
+    private JSONObject semantics(AccessibilityNodeInfo node) throws JSONException {
+        Rect rect = new Rect();
+        node.getBoundsInScreen(rect);
+        JSONArray children = new JSONArray();
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo child = node.getChild(i);
+            if (child != null) children.put(semantics(child));
+        }
+        JSONObject info = new JSONObject().put("role", node.getClassName())
+                .put("id", node.getViewIdResourceName()).put("bounds", rect.flattenToString())
+                .put("clickable", node.isClickable()).put("focused", node.isFocused())
+                .put("enabled", node.isEnabled()).put("children", children);
+        if (!node.isEditable() && !node.isPassword()) {
+            info.put("text", node.getText()).put("name", node.getContentDescription());
+        }
+        return info;
+    }
+
     private void shot(String name) throws Exception {
         test.waitForIdleSync(); SystemClock.sleep(200);
+        JSONArray roots = new JSONArray();
+        for (var window : test.getUiAutomation().getWindows()) {
+            var root = window.getRoot();
+            if (root != null && target.getPackageName().contentEquals(root.getPackageName())) {
+                roots.put(semantics(root));
+            }
+        }
+        trees.put(name, roots);
         Bitmap bitmap=test.getUiAutomation().takeScreenshot(); check(bitmap!=null,"screenshot exists");
         try(var output=new FileOutputStream(new File(target.getExternalFilesDir(null),name+".png"))) {
             bitmap.compress(Bitmap.CompressFormat.PNG,100,output);
         }
         bitmap.recycle(); files.put(name+".png");
     }
+    private void allowEmptyPreview(MainActivity screen, int field) {
+        main(() -> {
+            EditText input = screen.findViewById(field);
+            check(input.isShown() && input.length() == 0, "capture only an empty synthetic field");
+            check((screen.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0,
+                    "production entry protects private input");
+            screen.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        });
+    }
+
+    private static ListView findChoices(View root) {
+        if (root instanceof ListView choices) return choices;
+        if (root instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ListView match = findChoices(group.getChildAt(i));
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    private void openSetting(MainActivity screen, int index, String expected, boolean capture) throws Exception {
+        main(() -> screen.findViewById(R.id.settings_button).performClick());
+        if (capture) shot("window-settings");
+        ListView[] list = {null};
+        main(() -> {
+            for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                ListView choices = findChoices(root);
+                if (choices != null && choices.isShown()) {
+                    bounded(root, ContentDialogs.available(screen));
+                    list[0] = choices;
+                }
+            }
+            check(list[0] != null && expected.equals(list[0].getItemAtPosition(index)), "real Settings row");
+            list[0].setSelection(index);
+        });
+        main(() -> {
+            View row = list[0].getChildAt(index - list[0].getFirstVisiblePosition());
+            check(row != null, "row reachable after scrolling");
+            check(list[0].performItemClick(row, index, list[0].getItemIdAtPosition(index)), "setting activated");
+        });
+    }
+
+    private void closeInfo(String expected) {
+        main(() -> {
+            for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                TextView text = root.findViewById(android.R.id.message);
+                if (text != null && text.isShown() && text.getText().toString().contains(expected)) {
+                    root.findViewById(android.R.id.button1).performClick();
+                    return;
+                }
+            }
+            throw new AssertionError("information dialog missing");
+        });
+    }
+
     private void run() throws Exception {
+        check(Build.VERSION.SDK_INT >= 33, "capture requires per-app locale support");
         check(target.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)!=android.content.pm.PackageManager.PERMISSION_GRANTED,"GPS permission must stay denied");
+        var service = test.getUiAutomation().getServiceInfo();
+        service.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                | android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+        test.getUiAutomation().setServiceInfo(service);
         check(!HomeMonitorService.ready(target),"monitor cannot start");
         check(!target.getSharedPreferences("gate_settings",0).contains("gate_number"),"fresh synthetic emulator data required");
         MainActivity screen=(MainActivity)test.startActivitySync(new Intent(target,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         // Only this empty synthetic form is capturable; production configuration stays protected.
-        main(()->screen.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE));
+        allowEmptyPreview(screen, R.id.gate_number_input);
         shot("window-first-run");
+        main(() -> {
+            screen.findViewById(R.id.save_number_button).performClick();
+            screen.findViewById(R.id.save_number_button).performClick();
+            check(screen.findViewById(R.id.gate_number_error).isShown(), "invalid input explained");
+            check(new GateNumberStore(target).read() == null, "failed validation writes nothing");
+        });
+        shot("window-invalid");
         main(()->{
-            check(new GateNumberStore(target).save("000000000"),"save invented non-action fixture");
-            field(screen,"configurationSaved",true); invoke(screen,"showMenu");
+            ((EditText)screen.findViewById(R.id.gate_number_input)).setText("000000000");
+            screen.findViewById(R.id.save_number_button).performClick();
+            check(screen.findViewById(R.id.menu_content).isShown(), "save returns to menu");
         }); shot("window-menu");
-        main(()->invoke(screen,"showNumberSetup"));
-        main(()->screen.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE)); shot("window-number-setup");
-        main(()->invoke(screen,"showMenu"));
-        main(()->invoke(screen,"showRoborockSetup",new Class<?>[]{boolean.class},false));
-        main(()->screen.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE)); shot("window-robot-setup");
-        main(()->invoke(screen,"showMenu"));
+        main(() -> {
+            LinearLayout actions = screen.findViewById(R.id.action_tiles);
+            var config = screen.getResources().getConfiguration();
+            if (config.screenWidthDp == 800 && config.fontScale > 1.5f) {
+                check(actions.getOrientation() == LinearLayout.VERTICAL, "large text uses full rows");
+                LinearLayout shortcuts = screen.findViewById(R.id.navigation_tiles);
+                check(shortcuts.getOrientation() == LinearLayout.VERTICAL, "shortcuts follow the large actions");
+                for (int i = 0; i < actions.getChildCount(); i++) {
+                    TextView title = (TextView) ((ViewGroup) actions.getChildAt(i)).getChildAt(1);
+                    check(title.getLineCount() == 1, "full label fits without splitting words");
+                }
+            }
+        });
+        openSetting(screen, 0, "Numer bramy", true);
+        allowEmptyPreview(screen, R.id.gate_number_input);
+        shot("window-number-setup");
+        main(() -> {
+            EditText input = screen.findViewById(R.id.gate_number_input);
+            input.setText("000");
+            screen.findViewById(R.id.cancel_number_button).performClick();
+            check(screen.findViewById(R.id.menu_content).isShown() && input.length() == 0, "Cancel clears the draft");
+            check("000000000".equals(new GateNumberStore(target).read()), "Cancel leaves saved number intact");
+        });
+        openSetting(screen, 1, "Dane dostępowe Roborock", false);
+        allowEmptyPreview(screen, R.id.roborock_input);
+        shot("window-robot-setup");
+        main(() -> screen.findViewById(R.id.cancel_roborock_button).performClick());
         // Renderer-only action/error states: no manualAction, executor, Binder or transport is called.
         main(()->{
             screen.findViewById(R.id.menu_content).setVisibility(View.GONE);
@@ -81,9 +202,12 @@ public final class WindowLayoutChecks {
         });
         main(()->invoke(screen,"showMenu"));
         AlertDialog[] alert={null};
-        main(()->alert[0]=ContentDialogs.show(screen,new AlertDialog.Builder(screen).setTitle(R.string.settings)
-                .setItems(new String[]{"Numer bramy","Dane dostępowe Roborock","Lokalizacja",target.getString(R.string.yanosik_notification_access),target.getString(R.string.navigation_import),"Dane map OSM"},null)));
-        shot("window-settings"); main(()->{bounded(alert[0].getWindow().getDecorView(),ContentDialogs.available(screen));alert[0].dismiss();});
+        openSetting(screen, 2, "Lokalizacja", false);
+        shot("window-location");
+        closeInfo("Brak konfiguracji GPS");
+        openSetting(screen, 5, "Dane map OSM", false);
+        shot("window-attribution");
+        closeInfo("OpenStreetMap");
         main(()->alert[0]=ContentDialogs.show(screen,new AlertDialog.Builder(screen).setTitle(R.string.yanosik_notification_access)
                 .setMessage(target.getString(R.string.yanosik_access_missing)+"\n\n"+target.getString(R.string.yanosik_access_explanation))
                 .setNegativeButton(R.string.close,null).setPositiveButton(R.string.yanosik_access_settings,null)));
@@ -116,7 +240,28 @@ public final class WindowLayoutChecks {
             host.addView(banner[0],new FrameLayout.LayoutParams(Math.min(dp(screen,720),host.getWidth()),-2,Gravity.CENTER_HORIZONTAL));
             AutomationBanner.render(banner[0],state(Kind.YANOSIK,Phase.CANDIDATE,Reason.NONE));
         }); shot("window-inline-detection"); main(()->inspectBanner(banner[0],false,"inline-detection"));
-        main(()->{host.removeAllViews();screen.finish();});
+        SpeedTestView[] speed = {null};
+        main(() -> {
+            Runnable forbidden = () -> { throw new AssertionError("renderer only"); };
+            speed[0] = new SpeedTestView(screen, forbidden, forbidden, forbidden);
+            screen.setContentView(speed[0]);
+            speed[0].connection(new SpeedConnection(null, SpeedConnection.Transport.NONE, false));
+            speed[0].error(R.string.speed_no_access, R.string.speed_no_network_copy, false);
+        });
+        shot("window-speed-offline");
+        main(() -> {
+            speed[0].connection(new SpeedConnection(null, SpeedConnection.Transport.WIFI, true));
+            speed[0].running();
+            speed[0].stage(2);
+            speed[0].metrics(null, null, 12.0);
+        });
+        shot("window-speed-running");
+        main(() -> {
+            speed[0].metrics(42500000.0, 11500000.0, 12.0);
+            speed[0].result();
+        });
+        shot("window-speed-result");
+        main(screen::finish);
         SystemClock.sleep(200);
         Context display=target.createDisplayContext(target.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY));
         Context window=Build.VERSION.SDK_INT>=30?display.createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,null):display;
@@ -163,7 +308,7 @@ public final class WindowLayoutChecks {
             check(!HomeActions.busy(),"preview never owns an action executor");
             check(!target.getSharedPreferences("gate_settings",0).contains("last_dial_started_at"),"preview never reserves/sends a call");
         });
-        JSONObject result=new JSONObject().put("files",files).put("measurements",dimensions).put("synthetic",true)
+        JSONObject result=new JSONObject().put("trees",trees).put("files",files).put("measurements",dimensions).put("synthetic",true)
                 .put("font_scale",target.getResources().getConfiguration().fontScale)
                 .put("width_px",target.getResources().getDisplayMetrics().widthPixels)
                 .put("height_px",target.getResources().getDisplayMetrics().heightPixels)

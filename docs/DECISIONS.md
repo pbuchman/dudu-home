@@ -1,5 +1,16 @@
 # Design decisions
 
+## Shared native and web presentation
+
+Use Material 3 roles and templates within Java 17 framework Views and the existing React
+console. Keep the navy night scheme for driving and respect the system appearance on the
+web. Share the compass, typographic hierarchy and action roles. Use photographic objects
+for tasks and scalable line symbols for controls. Keep every command explicitly named.
+Keep application state and side effects outside the shared view layer. Preserve the
+system document picker, permission handoffs, notification styling and map controls.
+See [implementation and checks](MATERIAL.md).
+
+
 ## Optional Routebook backend error reporting
 
 - Keep reporting off by default and emit only a static category for unexpected HTTP

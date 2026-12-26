@@ -31,7 +31,7 @@ jobs:
       - run: bash scripts/check-routebook.sh
       - run: bash scripts/check-detector.sh
       - run: python3 scripts/check-progress.py
-      - run: ./gradlew assembleDebug assembleDebugAndroidTest lintDebug
+      - run: ./gradlew assembleDebug assembleDebugAndroidTest lintDebug checkMaterial
 
   trip-overlay:
     runs-on: ubuntu-latest

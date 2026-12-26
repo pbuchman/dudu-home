@@ -10,8 +10,8 @@ android {
         applicationId 'com.pbuchman.duduhome'
         minSdk 26
         targetSdk 36
-        versionCode 38
-        versionName '1.5.1'
+        versionCode 40
+        versionName '1.6.0'
         testInstrumentationRunner project.findProperty('routebookRunner') ?: 'com.pbuchman.duduhome.SafetyChecks'
     }
 
@@ -31,5 +31,19 @@ android {
     lint {
         abortOnError true
         checkReleaseBuilds false
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        def manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST.INSTANCE)
+        def material = tasks.register("checkMaterial", Exec) {
+            group = 'verification'
+            description = 'Check native UI coverage, shared styles and regression fixtures.'
+            inputs.file(manifest)
+            workingDir rootDir
+            commandLine 'python3', 'scripts/check-material.py', '--self-test', '--merged-manifest', manifest.get().asFile
+        }
+        tasks.named("check").configure { dependsOn(material) }
     }
 }

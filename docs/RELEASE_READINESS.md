@@ -1,10 +1,18 @@
 # Release readiness
 
+## 1.6.0 / code 40
+
+Use [release notes](RELEASE_1_6_0.md), [verification](VERIFICATION.md) and
+[gallery](UI_GALLERY.md). Require reviewed source, privacy checks and green PR,
+main and tag jobs before publishing the release page. Track web deployment,
+radio installation and driving acceptance independently. No public binary.
+
+
 ## 1.5.1 / code 38
 
 The [release notes](RELEASE_1_5_1.md) describe the first-fix motion changes, diagnostics,
 Routebook compatibility, manual internet test and street card. The [verification ledger](VERIFICATION.md)
-records completed checks. The [gallery](UI_GALLERY.md#current-151-gallery) identifies the
+records completed checks. The [gallery](UI_GALLERY.md#151-gallery) identifies the
 standard and fixture builds separately. Physical installation and hardware acceptance use
 the separate [guarded update procedure](OPERATIONS.md).
 

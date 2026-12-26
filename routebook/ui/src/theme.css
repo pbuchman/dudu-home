@@ -1,0 +1,87 @@
+:root {
+  color-scheme: light;
+  --surface: #f3f8f8;
+  --surface-container: #fff;
+  --surface-high: #e4efef;
+  --on-surface: #162934;
+  --muted: #435960;
+  --outline: #687e81;
+  --line: #cbdcdb;
+  --primary: #006963;
+  --on-primary: #fff;
+  --primary-container: #afece3;
+  --on-primary-container: #003b36;
+  --error: #aa2632;
+  --on-error: #fff;
+  --error-container: #ffdad9;
+  --on-error-container: #750014;
+  --caution-container: #ffebc5;
+  --on-caution-container: #664206;
+  --success-container: #c7f1d8;
+  --on-success-container: #165134;
+  --historical: #6544ad;
+  --stop: #975e00;
+  --shadow: 0 2px 6px #101b271f;
+  /* MapLibre uses a light provider style independently of the app scheme. */
+  --map-route: #00766f;
+  --map-stop: #ab6700;
+  --map-history: #7156b8;
+  --map-halo: #fff;
+  --map-stale: #627285;
+  --family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --title: 700 1.75rem/1.2 var(--family);
+  --heading: 650 1.25rem/1.3 var(--family);
+  --metric: 650 1.375rem/1.3 var(--family);
+  --row: 600 1rem/1.4 var(--family);
+  --body: 400 0.875rem/1.5 var(--family);
+  --label: 600 0.875rem/1.4 var(--family);
+  --support: 400 0.8125rem/1.45 var(--family);
+  --badge: 600 0.75rem/1.4 var(--family);
+  --caption-gap: 4px;
+  --control-gap: 8px;
+  --row-gap: 12px;
+  --inset: 16px;
+  --section: 24px;
+  --group: 32px;
+  --target: 44px;
+  --field: 8px;
+  --inner: 12px;
+  --panel: 20px;
+  --pill: 999px;
+  --focus: 3px solid var(--primary);
+  --transition: 120ms;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #101b27;
+    --surface-container: #172c3a;
+    --surface-high: #233d49;
+    --on-surface: #f0f8f8;
+    --muted: #c0d2d6;
+    --outline: #93aaac;
+    --line: #3e5863;
+    --primary: #80dace;
+    --on-primary: #002f2c;
+    --primary-container: #00504c;
+    --on-primary-container: #c0fff5;
+    --error: #ffb4b1;
+    --on-error: #66000d;
+    --error-container: #7d1825;
+    --on-error-container: #ffdad9;
+    --caution-container: #563d0f;
+    --on-caution-container: #ffe2af;
+    --success-container: #164734;
+    --on-success-container: #bcf6cf;
+    --historical: #cdb8ff;
+    --stop: #ffcc78;
+    --shadow: 0 2px 6px #0006;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms;
+  }
+}

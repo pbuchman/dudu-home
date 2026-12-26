@@ -1,5 +1,14 @@
 # Instalacja, konfiguracja i odzyskiwanie
 
+## Aktualizacja interfejsu 1.6.0
+
+Kod 40 zachowuje zachowanie publicznej linii main po ręcznym wyborze Map.
+Przed wymianą sprawdź wersję na radiu i działanie multimediów po wybraniu
+trasy. Lokalny wariant może mieć inne zachowanie. Zachowaj jego funkcje.
+Sama kolejność numerów wersji nie potwierdza zgodności. Aktualizacja panelu
+[Routebook](../routebook/docs/HOME_DEV.md) jest niezależna od radia.
+
+
 ## Ręczny test internetu
 
 W menu wybierz **Test internetu**. Pomiar korzysta z domyślnego łącza Androida.

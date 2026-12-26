@@ -1,3 +1,18 @@
+import { SymbolIcon } from "./icons";
+import {
+  Action,
+  Choice,
+  Dashboard,
+  Disclosure,
+  Editor,
+  Feedback,
+  Field,
+  JourneyRow,
+  Metrics as MetricGrid,
+  Panel,
+  PlaceRemoval,
+  Quality,
+} from "./material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Metrics, NamedPlace, Visit } from "../../contract/analytics.js";
 import type { RuntimeConfig } from "./types";
@@ -62,22 +77,16 @@ function MetricsView({
     ["Maksimum obserwowane", speed(observed ? value.observed_max_mps : null)],
   ];
   return (
-    <dl className="analytics-metrics">
-      {entries.map(([label, text]) => (
-        <div key={label}>
-          <dt
-            title={
-              label === "Średnia w ruchu"
-                ? "Dystans w ruchu / obserwowany czas ruchu"
-                : undefined
-            }
-          >
-            {label}
-          </dt>
-          <dd>{text}</dd>
-        </div>
-      ))}
-    </dl>
+    <MetricGrid
+      metrics={entries.map(([label, value]) => ({
+        label,
+        value,
+        description:
+          label === "Średnia w ruchu"
+            ? "Dystans w ruchu / obserwowany czas ruchu"
+            : undefined,
+      }))}
+    />
   );
 }
 export default function Analytics({
@@ -107,6 +116,7 @@ export default function Analytics({
   );
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState<PlaceDraft>();
+  const draftTrigger = useRef<HTMLElement | null>(null);
   const [saving, setSaving] = useState(false);
   const [writeError, setWriteError] = useState("");
   const [removeId, setRemoveId] = useState("");
@@ -225,28 +235,23 @@ export default function Analytics({
     }
   }
   return (
-    <main className="analytics">
-      <div className="analytics-heading">
-        <div>
-          <span className="eyebrow">Twoje obserwacje</span>
-          <h1>Dziennik podróży</h1>
-          <p>Przejazdy, miejsca i rytm dnia z zapisanych pomiarów GPS.</p>
-        </div>
-        <div className="analytics-period">
-          <div className="tabs" aria-label="Okres analiz">
-            {(["day", "week", "month"] as const).map((p, i) => (
-              <button
-                key={p}
-                aria-pressed={period === p}
-                onClick={() => setPeriod(p)}
-              >
-                {["Dzień", "Tydzień", "Miesiąc"][i]}
-              </button>
-            ))}
-          </div>
+    <Dashboard
+      title="Dziennik podróży"
+      description="Przejazdy, miejsca i rytm dnia z zapisanych pomiarów GPS."
+      periods={
+        [
+          ["day", "Dzień"],
+          ["week", "Tydzień"],
+          ["month", "Miesiąc"],
+        ] as const
+      }
+      selected={period}
+      onSelect={setPeriod}
+      scope={
+        <>
           <label>
             Data okresu
-            <input
+            <Field
               type="date"
               value={anchor}
               onChange={(e) => {
@@ -254,39 +259,26 @@ export default function Analytics({
               }}
             />
           </label>
-          <button onClick={() => setRefresh((n) => n + 1)}>
+          <Action intent="refresh" onClick={() => setRefresh((n) => n + 1)}>
             Odśwież analizy
-          </button>
-        </div>
-      </div>
-      <p className="period-caption">
-        {bounds.from === bounds.to
-          ? bounds.from
-          : `${bounds.from} – ${bounds.to}`}{" "}
-        · Europe/Warsaw
-      </p>
+          </Action>
+        </>
+      }
+      caption={`${bounds.from === bounds.to ? bounds.from : bounds.from + " – " + bounds.to} · Europe/Warsaw`}
+    >
       {loading ? (
-        <p className="notice" role="status">
-          Pobieranie obserwacji…
-        </p>
+        <Feedback kind="status">Pobieranie obserwacji…</Feedback>
       ) : null}
-      {config.mode === "synthetic" ? (
-        <p className="notice">
+      {import.meta.env.DEV && config.mode === "synthetic" ? (
+        <Feedback kind="info">
           Analizy wymagają połączonego archiwum. Scenariusze demonstracyjne
           dotyczą widoków Dzień, Na żywo i Zakres.
-        </p>
+        </Feedback>
       ) : null}
-      {error ? (
-        <p role="alert" className="notice warning">
-          {error}
-        </p>
-      ) : null}
+      {error ? <Feedback kind="error">{error}</Feedback> : null}
       {summary ? (
         <>
-          <section
-            className="analytics-card period-card"
-            aria-label="Podsumowanie okresu"
-          >
+          <Panel section="period" label="Podsumowanie okresu">
             <div className="section-title">
               <h2>
                 Wybrany{" "}
@@ -320,20 +312,19 @@ export default function Analytics({
               zapisie.
             </p>
             <RecordedPeriods summary={summary} />
-          </section>
+          </Panel>
           <div className="journey-workspace">
-            <section className="analytics-card journey-list">
+            <Panel section="journeys">
               <div className="section-title">
                 <h2>Podróże</h2>
                 <span>{summary.journeys.length}</span>
               </div>
               {summary.journeys.length ? (
                 summary.journeys.map((j) => (
-                  <button
-                    className={`journey-row ${selected === j.journey_id ? "selected" : ""}`}
+                  <JourneyRow
                     key={j.journey_id}
-                    aria-pressed={selected === j.journey_id}
-                    onClick={() => setSelected(j.journey_id)}
+                    selected={selected === j.journey_id}
+                    onSelect={() => setSelected(j.journey_id)}
                   >
                     <span className="journey-time">
                       {localDate(j.start_at)} · {time(j.start_at)} –{" "}
@@ -358,12 +349,8 @@ export default function Analytics({
                           : "Czas podróży (z lukami) · korekta niedostępna"}
                       </small>
                     </span>
-                    <span
-                      className={`quality-badge ${j.complete ? "complete" : "partial"}`}
-                    >
-                      {j.complete ? "Kompletny zapis" : "Niepełny zapis"}
-                    </span>
-                  </button>
+                    <Quality complete={j.complete} />
+                  </JourneyRow>
                 ))
               ) : (
                 <p className="empty-note">
@@ -371,20 +358,20 @@ export default function Analytics({
                   postoju.
                 </p>
               )}
-            </section>
-            <section
-              className="analytics-card journey-detail"
-              aria-label="Wybrana podróż"
-            >
+            </Panel>
+            <Panel section="detail" label="Wybrana podróż">
               {detailError ? (
-                <p className="notice warning" role="alert">
-                  {detailError}
-                </p>
+                <Feedback kind="error">{detailError}</Feedback>
               ) : detail && detail.journey.journey_id === selected ? (
                 <JourneyPanel
+                  saving={saving}
                   detail={detail}
                   config={config}
                   onPlace={(lat, lon) => {
+                    draftTrigger.current =
+                      document.activeElement instanceof HTMLElement
+                        ? document.activeElement
+                        : null;
                     setDraft(placeDraft(lat, lon));
                     setWriteError("");
                   }}
@@ -396,9 +383,9 @@ export default function Analytics({
                     : "Wybierz podróż, aby zobaczyć trasę i prędkość."}
                 </p>
               )}
-            </section>
+            </Panel>
           </div>
-          <section className="analytics-card">
+          <Panel section="visits">
             <div className="section-title">
               <h2>Obserwowane wizyty</h2>
               <span>{summary.visits.length}</span>
@@ -410,9 +397,14 @@ export default function Analytics({
               <div className="visits">
                 {summary.visits.map((v) => (
                   <VisitRow
+                    saving={saving}
                     key={v.visit_id}
                     visit={v}
                     onPlace={() => {
+                      draftTrigger.current =
+                        document.activeElement instanceof HTMLElement
+                          ? document.activeElement
+                          : null;
                       setDraft(
                         v.place ? fromPlace(v.place) : placeDraft(v.lat, v.lon),
                       );
@@ -426,8 +418,8 @@ export default function Analytics({
                 Brak obserwowanych wizyt w tym okresie.
               </p>
             )}
-          </section>
-          <section className="analytics-card">
+          </Panel>
+          <Panel section="comparisons">
             <div className="section-title">
               <h2>Powtarzające się kierunki</h2>
               <span>A → B</span>
@@ -512,9 +504,16 @@ export default function Analytics({
                       Czas podróży przed korektą obejmuje również luki
                       obserwacji.
                     </p>
-                    <details>
-                      <summary>Godzina wyjazdu · liczebność próbki</summary>
-                      <div className="table-scroll">
+                    <Disclosure
+                      kind="departures"
+                      label="Godzina wyjazdu · liczebność próbki"
+                    >
+                      <div
+                        className="table-scroll"
+                        role="region"
+                        aria-label="Godziny wyjazdu"
+                        tabIndex={0}
+                      >
                         <table>
                           <thead>
                             <tr>
@@ -540,7 +539,7 @@ export default function Analytics({
                           </tbody>
                         </table>
                       </div>
-                    </details>
+                    </Disclosure>
                   </article>
                 ))}
               </div>
@@ -550,37 +549,49 @@ export default function Analytics({
                 grupować kierunki.
               </p>
             )}
-          </section>
-          <section className="analytics-card" id="named-places">
+          </Panel>
+          <Panel section="places">
             <div className="section-title">
               <h2>Twoje miejsca</h2>
-              <button
+              <Action
+                intent="open"
+                disabled={saving}
                 onClick={() => {
+                  draftTrigger.current =
+                    document.activeElement instanceof HTMLElement
+                      ? document.activeElement
+                      : null;
                   setDraft(placeDraft());
                   setWriteError("");
                 }}
               >
                 Dodaj miejsce
-              </button>
+              </Action>
             </div>
             <p className="muted">
               Nazwy i promienie są prywatne. Zmiana miejsca przelicza wizyty i
               kierunki, zachowując oryginalne pomiary.
             </p>
-            {writeError ? (
-              <p className="notice warning" role="alert">
-                {writeError}
-              </p>
-            ) : null}
+            {writeError ? <Feedback kind="error">{writeError}</Feedback> : null}
             {draft ? (
-              <form className="place-form" onSubmit={savePlace}>
-                <h3>{draft.id ? "Edytuj miejsce" : "Nowe miejsce"}</h3>
+              <Editor
+                title={draft.id ? "Edytuj miejsce" : "Nowe miejsce"}
+                busy={saving}
+                valid={!!draft.name.trim()}
+                onSubmit={savePlace}
+                onCancel={() => {
+                  setDraft(undefined);
+                  setWriteError("");
+                  draftTrigger.current?.focus();
+                }}
+              >
                 <label>
                   Nazwa
-                  <input
+                  <Field
                     autoFocus
                     required
                     maxLength={80}
+                    disabled={saving}
                     value={draft.name}
                     onChange={(e) =>
                       setDraft({ ...draft, name: e.target.value })
@@ -589,12 +600,13 @@ export default function Analytics({
                 </label>
                 <label>
                   Szerokość geograficzna
-                  <input
+                  <Field
                     required
                     type="number"
                     min={-90}
                     max={90}
                     step="any"
+                    disabled={saving}
                     value={draft.lat}
                     onChange={(e) =>
                       setDraft({ ...draft, lat: e.target.value })
@@ -603,12 +615,13 @@ export default function Analytics({
                 </label>
                 <label>
                   Długość geograficzna
-                  <input
+                  <Field
                     required
                     type="number"
                     min={-180}
                     max={180}
                     step="any"
+                    disabled={saving}
                     value={draft.lon}
                     onChange={(e) =>
                       setDraft({ ...draft, lon: e.target.value })
@@ -617,33 +630,19 @@ export default function Analytics({
                 </label>
                 <label>
                   Promień (m)
-                  <input
+                  <Field
                     required
                     type="number"
                     min={25}
                     max={1000}
+                    disabled={saving}
                     value={draft.radius}
                     onChange={(e) =>
                       setDraft({ ...draft, radius: e.target.value })
                     }
                   />
                 </label>
-                <div className="form-actions">
-                  <button
-                    className="primary"
-                    disabled={saving || !draft.name.trim()}
-                  >
-                    {saving ? "Zapisywanie…" : "Zapisz miejsce"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setDraft(undefined)}
-                  >
-                    Anuluj
-                  </button>
-                </div>
-              </form>
+              </Editor>
             ) : null}
             {summary.places.length ? (
               <ul className="places-list">
@@ -654,35 +653,34 @@ export default function Analytics({
                       <span>Promień {p.radius_m} m</span>
                     </div>
                     <div className="place-actions">
-                      <button
+                      <Action
+                        intent="edit"
                         disabled={saving}
                         onClick={() => {
+                          draftTrigger.current =
+                            document.activeElement instanceof HTMLElement
+                              ? document.activeElement
+                              : null;
                           setDraft(fromPlace(p));
                           setWriteError("");
                         }}
                       >
                         Edytuj<span className="sr-only"> {p.name}</span>
-                      </button>
-                      {removeId === p.place_id ? (
-                        <>
-                          <button
-                            disabled={saving}
-                            onClick={() => void removePlace(p.place_id)}
-                          >
-                            Potwierdź usunięcie
-                          </button>
-                          <button onClick={() => setRemoveId("")}>
-                            Zachowaj
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          disabled={saving}
-                          onClick={() => setRemoveId(p.place_id)}
-                        >
-                          Usuń<span className="sr-only"> {p.name}</span>
-                        </button>
-                      )}
+                      </Action>
+                      <PlaceRemoval
+                        name={p.name}
+                        busy={saving}
+                        open={removeId === p.place_id}
+                        onOpen={() => {
+                          setWriteError("");
+                          setRemoveId(p.place_id);
+                        }}
+                        onCancel={() => {
+                          setRemoveId("");
+                          setWriteError("");
+                        }}
+                        onConfirm={() => void removePlace(p.place_id)}
+                      />
                     </div>
                   </li>
                 ))}
@@ -693,20 +691,22 @@ export default function Analytics({
                 zaznaczonego pomiaru.
               </p>
             )}
-          </section>
+          </Panel>
           <p className="analytics-footnote">
             Historia odzwierciedla dostępne obserwacje. Późniejsze uzupełnienie
             zapisu może zmienić podróże i statystyki.
           </p>
         </>
       ) : null}
-    </main>
+    </Dashboard>
   );
 }
 function RecordedPeriods({ summary }: { summary: AnalyticsResponse }) {
   return (
-    <details className="recorded-periods">
-      <summary>Czas w samochodzie według dni, tygodni i miesięcy</summary>
+    <Disclosure
+      kind="periods"
+      label="Czas w samochodzie według dni, tygodni i miesięcy"
+    >
       {(
         [
           ["Dni", summary.days],
@@ -758,7 +758,7 @@ function RecordedPeriods({ summary }: { summary: AnalyticsResponse }) {
           </table>
         </div>
       ))}
-    </details>
+    </Disclosure>
   );
 }
 type PlaceDraft = {
@@ -784,7 +784,9 @@ const fromPlace = (p: NamedPlace): PlaceDraft => ({
 function VisitRow({
   visit: v,
   onPlace,
+  saving,
 }: {
+  saving: boolean;
   visit: Visit;
   onPlace: () => void;
 }) {
@@ -801,9 +803,13 @@ function VisitRow({
         <strong>{duration(v.duration_seconds)}</strong>
         <span>{duration(v.overlap_seconds)} w okresie</span>
       </div>
-      <button onClick={onPlace}>
+      <Action
+        intent={v.place ? "edit" : "open"}
+        disabled={saving}
+        onClick={onPlace}
+      >
         {v.place ? "Edytuj miejsce" : "Nazwij miejsce"}
-      </button>
+      </Action>
     </article>
   );
 }
@@ -811,7 +817,9 @@ function JourneyPanel({
   detail,
   config,
   onPlace,
+  saving,
 }: {
+  saving: boolean;
   detail: JourneyDetailResponse;
   config: RuntimeConfig;
   onPlace: (lat: number, lon: number) => void;
@@ -912,11 +920,7 @@ function JourneyPanel({
         <h2>
           {endpoint(j.start)} → {endpoint(j.end)}
         </h2>
-        <span
-          className={`quality-badge ${j.complete ? "complete" : "partial"}`}
-        >
-          {j.complete ? "Kompletny zapis" : "Niepełny zapis"}
-        </span>
+        <Quality complete={j.complete} />
       </div>
       <p className="journey-observations">
         Początek obserwacji: {datetime(j.start_at)}
@@ -933,8 +937,7 @@ function JourneyPanel({
         obserwacji pozostają nierozstrzygnięte.
       </p>
       {detail.correction_intervals?.length ? (
-        <details className="correction-detail">
-          <summary>Przedziały wykluczenia</summary>
+        <Disclosure kind="correction" label="Przedziały wykluczenia">
           <ul>
             {detail.correction_intervals.map((interval, i) => (
               <li key={`${interval.start_at}:${i}`}>
@@ -947,7 +950,7 @@ function JourneyPanel({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
       <MetricsView value={j} />
       <div className="journey-map">
@@ -971,16 +974,17 @@ function JourneyPanel({
         <>
           <SpeedChart detail={detail} cursor={cursor} onCursor={choose} />
           <div className="replay-controls">
-            <button
-              className="primary"
+            <Action
+              intent="play"
               onClick={play}
               aria-label={playing ? "Wstrzymaj odtwarzanie" : "Odtwórz podróż"}
             >
-              {playing ? "Ⅱ Wstrzymaj" : "▶ Odtwórz"}
-            </button>
+              <SymbolIcon name={playing ? "pause" : "play"} />
+              {playing ? "Wstrzymaj" : "Odtwórz"}
+            </Action>
             <label>
               Tempo
-              <select
+              <Choice
                 aria-label="Tempo"
                 value={tempo}
                 onChange={(e) => setTempo(Number(e.target.value))}
@@ -990,7 +994,7 @@ function JourneyPanel({
                     {t}×
                   </option>
                 ))}
-              </select>
+              </Choice>
             </label>
             <span>
               Pomiar {cursor + 1}/{detail.points.length}
@@ -998,7 +1002,7 @@ function JourneyPanel({
           </div>
           <label className="replay-slider">
             Pozycja w podróży
-            <input
+            <Field
               aria-label="Pozycja w podróży"
               type="range"
               min={0}
@@ -1019,9 +1023,13 @@ function JourneyPanel({
                 ? " · pomiar odrzucony jakościowo"
                 : ""}
             </span>
-            <button onClick={() => onPlace(point.lat, point.lon)}>
+            <Action
+              intent="open"
+              disabled={saving}
+              onClick={() => onPlace(point.lat, point.lon)}
+            >
               Nazwij zaznaczone miejsce
-            </button>
+            </Action>
           </p>
           <p className="replay-note" aria-live="polite">
             {skip ||

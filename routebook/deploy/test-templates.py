@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import importlib.util, json, os, stat, subprocess, tempfile, unittest
+import hashlib, importlib.util, json, os, shutil, stat, subprocess, tempfile, unittest
 from pathlib import Path
 base=Path(__file__).resolve().parent
 class Templates(unittest.TestCase):
@@ -77,6 +77,66 @@ class Templates(unittest.TestCase):
             self.assertEqual(before,{f.name:f.read_bytes() for f in cfg.iterdir()})
     def test_h3_gate(self):
         self.assertNotEqual(subprocess.run(['bash',str(base/'start-runtime.sh')],capture_output=True).returncode,0)
+    def test_web_only_deployment(self):
+        # Exercise the actual shell and Python dispatch with no daemon, network,
+        # deployment settings or source from a running installation.
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            (root/'deploy/templates').mkdir(parents=True)
+            for name in ('sync-source.py','build-images.py','compose.sh','start-runtime.sh','Dockerfile','templates/nginx.conf'):
+                shutil.copy2(base/name,root/'deploy'/name)
+            for name in ('package.json','package-lock.json','tsconfig.json','README.md','contract/analytics.d.ts',
+                         'ui/src/main.tsx','backend/src/main.ts','docs/HOME_DEV.md'):
+                path = root/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('fixture')
+            def shim(name, body):
+                path = root/name
+                path.write_text('#!/bin/sh\nset -eu\n' + body)
+                path.chmod(0o700)
+            shim('uname', 'echo Linux\n')
+            shim('curl', 'exit 0\n')
+            shim('docker', '''
+echo "$*" >> "$CALLS"
+case "$*" in
+    "build --target web "*) ;;
+    "image inspect "*|"inspect -f {{.Image}}"*) echo image ;;
+    "inspect "*org.opencontainers.image.revision*) echo "$REVISION" ;;
+    "inspect "*routebook.source-manifest-sha256*) echo "$DIGEST" ;;
+    "compose "*' up -d --no-deps web') ;;
+    "compose "*' ps -q web') echo container ;;
+    *) exit 1 ;;
+esac
+''')
+            digest = subprocess.check_output(['python3',str(root/'deploy/sync-source.py'),'--manifest-only'],text=True).strip()
+            manifest = {str(f.relative_to(root)):hashlib.sha256(f.read_bytes()).hexdigest()
+                        for f in sorted(root.rglob('*')) if f.is_file() and f.name not in ('docker','uname','curl')}
+            (root/'deploy/source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+            calls = root/'calls'
+            revision = 'a'*40
+            env = dict(os.environ, PATH=str(root)+os.pathsep+os.environ['PATH'],
+                       CALLS=str(calls), REVISION=revision, DIGEST=digest)
+            def run(*args):
+                return subprocess.run(['bash',str(root/'deploy/start-runtime.sh'),*args],capture_output=True,env=env)
+            args = ['--h3-authorized','--web-only',revision,digest]
+            for invalid in (args[1:], args[:-1], [*args,'extra'], [*args[:2],'short',digest], [*args[:3],'b'*64]):
+                self.assertNotEqual(run(*invalid).returncode,0)
+            extra = root/'ui/src/stale.ts'
+            extra.write_text('extra')
+            self.assertNotEqual(run(*args).returncode,0)
+            extra.unlink()
+            (root/'ui/src/main.tsx').write_text('drift')
+            self.assertNotEqual(run(*args).returncode,0)
+            self.assertFalse(calls.exists())
+            (root/'ui/src/main.tsx').write_text('fixture')
+            result = run(*args)
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertIn('--label org.opencontainers.image.revision='+revision,calls.read_text())
+            self.assertIn('--label routebook.source-manifest-sha256='+digest,calls.read_text())
+            self.assertIn(' up -d --no-deps web',calls.read_text())
+            self.assertNotIn('backend',calls.read_text())
+            env['REVISION'] = 'b'*40
+            self.assertNotEqual(run(*args).returncode,0)
     def test_nginx_private_listener_and_sse(self):
         nginx=(base/'templates/nginx.conf').read_text()
         self.assertIn('listen 127.0.0.1:8792;',nginx)

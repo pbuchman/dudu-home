@@ -86,6 +86,7 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_main);
+        MaterialUi.safeArea(findViewById(R.id.home_root));
         prepareActionTiles();
         prepareActionStatus();
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -152,7 +153,10 @@ public final class MainActivity extends Activity {
             if (new RoborockStore(this).save(roborockInput.getText().toString())) {
                 HomeActions.configurationChanged(); showMenu(); HomeMonitorService.ensureStarted(this);
             }
-            else roborockMessage.setText(R.string.roborock_setup_invalid);
+            else {
+                roborockMessage.setTextAppearance(R.style.Type_Error);
+                roborockMessage.setText(R.string.roborock_setup_invalid);
+            }
         });
         saveNumberButton.setOnClickListener(view -> saveGateNumber());
         gateNumberInput.setOnEditorActionListener((view, actionId, event) -> {
@@ -559,14 +563,16 @@ public final class MainActivity extends Activity {
 
     private void prepareActionTiles() {
         android.widget.LinearLayout row = findViewById(R.id.action_tiles);
-        boolean narrow = getResources().getConfiguration().screenWidthDp < 600;
+        var config = getResources().getConfiguration();
+        boolean narrow = MaterialUi.stackTiles(config.screenWidthDp, config.fontScale);
         row.setOrientation(narrow ? android.widget.LinearLayout.VERTICAL : android.widget.LinearLayout.HORIZONTAL);
         Button settings = findViewById(R.id.settings_button);
-        settings.setTextSize(narrow ? 14 : 18);
-        int padding = Math.round((narrow ? 12 : 24) * getResources().getDisplayMetrics().density);
-        settings.setPaddingRelative(padding, 0, padding, 0);
+        MaterialUi.header(findViewById(R.id.menu_header), settings, config.screenWidthDp < 600);
+        MaterialUi.heading(findViewById(R.id.brand_name));
+        MaterialUi.actions(findViewById(R.id.error_actions));
         for (int index = 0; index < row.getChildCount(); index++) {
-            View tile = row.getChildAt(index);
+            android.widget.LinearLayout tile = (android.widget.LinearLayout) row.getChildAt(index);
+            MaterialUi.tile(tile, narrow);
             tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
@@ -576,12 +582,14 @@ public final class MainActivity extends Activity {
             if (!narrow) {
                 android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) tile.getLayoutParams();
                 params.width = 0; params.weight = 1; params.topMargin = 0;
-                params.setMarginStart(index == 0 ? 0 : Math.round(16 * getResources().getDisplayMetrics().density));
+                params.height = android.widget.LinearLayout.LayoutParams.MATCH_PARENT;
+                params.setMarginStart(index == 0 ? 0 : getResources().getDimensionPixelSize(R.dimen.space_panel));
                 tile.setLayoutParams(params);
             } else {
                 android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) tile.getLayoutParams();
                 params.width = android.widget.LinearLayout.LayoutParams.MATCH_PARENT; params.weight = 0;
-                params.setMarginStart(0); params.topMargin = index == 0 ? 0 : Math.round(16 * getResources().getDisplayMetrics().density);
+                params.height = android.widget.LinearLayout.LayoutParams.WRAP_CONTENT;
+                params.setMarginStart(0); params.topMargin = index == 0 ? 0 : getResources().getDimensionPixelSize(R.dimen.space_panel);
                 tile.setLayoutParams(params);
             }
         }
@@ -719,6 +727,7 @@ public final class MainActivity extends Activity {
         menuContent.setVisibility(View.GONE); numberSetupContent.setVisibility(View.GONE); callStatusContent.setVisibility(View.GONE);
         roborockSetup.setVisibility(View.VISIBLE); roborockInput.setText("");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        roborockMessage.setTextAppearance(rejected ? R.style.Type_Error : R.style.Type_Body);
         roborockMessage.setText(rejected ? R.string.roborock_setup_rejected : R.string.roborock_setup_description);
     }
 

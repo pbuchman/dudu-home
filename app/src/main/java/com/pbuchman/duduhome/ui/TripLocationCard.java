@@ -1,13 +1,11 @@
 package com.pbuchman.duduhome.ui;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -43,9 +41,8 @@ public final class TripLocationCard extends PanelDragLayout {
         address.setOrientation(VERTICAL);
         address.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         address.setOnClickListener(open);
-        city = line(16);
+        city = line(R.style.Type_Support);
         city.setId(R.id.trip_locality);
-        city.setTextColor(Color.rgb(178, 195, 215));
         address.addView(city, rowParams());
 
         streetRows = new LinearLayout(context);
@@ -63,14 +60,11 @@ public final class TripLocationCard extends PanelDragLayout {
 
         scroll.addView(address, new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        Button close = new Button(context);
+        ImageButton close = new ImageButton(context);
         close.setId(R.id.trip_overlay_close);
-        close.setText("×");
-        close.setTextSize(28);
-        close.setMinWidth(0);
+        close.setImageResource(R.drawable.ic_navigation_close);
         close.setPadding(0, 0, 0, 0);
-        close.setBackgroundColor(Color.TRANSPARENT);
-        close.setTextColor(context.getColor(R.color.text_primary));
+        close.setBackgroundResource(R.drawable.button_text);
         close.setContentDescription(context.getString(R.string.trip_overlay_close));
         close.setOnClickListener(hide);
         LayoutParams closeParams = new LayoutParams(dp(48), dp(48));
@@ -156,18 +150,16 @@ public final class TripLocationCard extends PanelDragLayout {
     }
 
     private TextView streetLine(int id) {
-        TextView row = line(18.75f);
+        TextView row = line(R.style.Type_Street);
         row.setId(id);
         row.setSingleLine(true);
         row.setTextDirection(View.TEXT_DIRECTION_LTR);
-        row.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return row;
     }
 
-    private TextView line(float size) {
+    private TextView line(int appearance) {
         TextView row = new TextView(getContext());
-        row.setTextSize(size);
-        row.setTextColor(getContext().getColor(R.color.text_primary));
+        MaterialUi.preciseType(row, appearance);
         row.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         return row;
     }

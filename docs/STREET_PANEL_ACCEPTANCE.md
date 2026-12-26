@@ -2,7 +2,7 @@
 
 The 1.5.1 card uses 18.75 sp street text, a static first row and a native marquee for an
 overflowing second row. The [current contract](WHERE_AM_I.md#user-contract) and
-[emulator captures](UI_GALLERY.md#current-151-gallery) describe the updated presentation.
+[emulator captures](UI_GALLERY.md#151-gallery) describe the updated presentation.
 
 ## October 2026 street and panel candidate
 

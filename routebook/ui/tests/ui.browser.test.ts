@@ -1,13 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
-import { readFileSync, mkdirSync } from "node:fs";
+import { test, expect, type Page } from "./synthetic-browser";
+import { mkdirSync } from "node:fs";
 const evidence =
   process.env.ROUTEBOOK_UI_EVIDENCE_DIR ?? "/tmp/dudu-routebook-14-ui";
 mkdirSync(evidence, { recursive: true });
-import { FixtureAdapter, type FixtureFile } from "../src/fixtures";
+import { FixtureAdapter } from "../src/fixtures";
 import type { Latest, LiveEvent } from "../src/types";
-const fixturePath = process.env.ROUTEBOOK_FIXTURES_PATH;
-if (!fixturePath) throw Error("ROUTEBOOK_FIXTURES_PATH required");
-const fixtures: FixtureFile = JSON.parse(readFileSync(fixturePath, "utf8"));
+import { fixtures } from "./synthetic-browser";
 const device = fixtures.device_id;
 const fixture = new FixtureAdapter(fixtures, "gps_gap_same_source_segment");
 async function demo(page: Page) {
@@ -29,8 +27,15 @@ async function apiHarness(
     map = false,
     fail = false,
     slow = 0,
+    delayDay,
     wire = false,
-  }: { map?: boolean; fail?: boolean; slow?: number; wire?: boolean } = {},
+  }: {
+    map?: boolean;
+    fail?: boolean;
+    slow?: number;
+    delayDay?: (day: string) => Promise<void> | undefined;
+    wire?: boolean;
+  } = {},
 ) {
   await page.clock.setFixedTime(new Date("2026-10-05T12:00:00.000Z"));
   const day = await fixture.day("2026-10-05", new AbortController().signal);
@@ -133,7 +138,8 @@ async function apiHarness(
     requests.push(date);
     active++;
     max = Math.max(max, active);
-    await new Promise((res) => setTimeout(res, slow));
+    if (delayDay) await delayDay(date);
+    else await new Promise((res) => setTimeout(res, slow));
     active--;
     try {
       await r.fulfill(
@@ -352,9 +358,10 @@ test("actual MapLibre renders synthetic geometry with mocked style; no provider 
   ).toBeGreaterThan(400);
   await page.waitForTimeout(600);
   await page.screenshot({
-    path: process.env.ROUTEBOOK_TEST_URL
-      ? `${evidence}/maplibre-production-synthetic.png`
-      : `${evidence}/maplibre-synthetic.png`,
+    path:
+      process.env.ROUTEBOOK_TEST_BUILD === "1"
+        ? `${evidence}/maplibre-production-synthetic.png`
+        : `${evidence}/maplibre-synthetic.png`,
     fullPage: true,
   });
   expect(errors).toEqual([]);
@@ -433,7 +440,15 @@ test("range day failures are labelled partial while range totals remain availabl
 test("changing selection aborts old range without accepting delayed results", async ({
   page,
 }) => {
-  const h = await apiHarness(page, { slow: 220 });
+  // Hold the old selection until the replacement finishes. A fixed delay
+  // races the browser on slow runners and can let the next batch start.
+  let release!: () => void;
+  const oldRange = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const h = await apiHarness(page, {
+    delayDay: (day) => (day.startsWith("2026-09") ? oldRange : undefined),
+  });
   await expect(page.locator(".metrics")).toContainText("0,11");
   await page.getByRole("button", { name: "Zakres", exact: true }).click();
   await expect(page.locator(".range-progress")).toContainText(
@@ -449,6 +464,7 @@ test("changing selection aborts old range without accepting delayed results", as
   await expect(page.locator(".range-progress")).toContainText(
     "1/1 dni · pobrano wszystkie dni",
   );
+  release();
   await page.waitForTimeout(250);
   expect(h.requests.filter((d) => d.startsWith("2026-09"))).toEqual([
     "2026-09-01",

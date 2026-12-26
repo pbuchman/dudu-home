@@ -1,0 +1,23 @@
+[
+  ["main", "Recovery", "Bootstrap • unpaired or invalid configuration → fix pairing/configuration outside client then reload", "material", "material journeys"],
+  ["App", "Segments", "Header → day, live, range or analytics → return to same date", "analytics", "backfill refreshes analytics"],
+  ["App", "Archive", "Day or live → stale, future, offline and reconnect → keep explicit date", "ui", "future clock and stale"],
+  ["App", "Feedback", "Read failure → retry. Invalid range → fix dates without committing", "ui", "API unavailable"],
+  ["App", "Action", "Range loading, partial or failed dates → cancel geometry independently, apply again", "ui", "range selection cancels"],
+  ["App", "Disclosure", "Development demo → select scenario, inject event or reset via reload", "ui", "all normative UI fixture scenes"],
+  ["Summary", "History", "Day totals, stops and gaps or empty day → change date", "ui", "desktop truthful stop"],
+  ["Summary", "MonthBar", "Range → partial months and daily table → collapse", "ui", "range summary includes zero days"],
+  ["Summary", "TimeMetric", "Unavailable/loading/error time → refresh and read again", "recorded-time", "errors never render"],
+  ["InCarTime", "TimeMetric", "Raw and corrected time, unavailable and zero → reveal explanation", "recorded-time", "API day, range"],
+  ["InCarTime", "Disclosure", "Provisional correction breakdown → collapse or wait for fresh data", "corrected-time", "corrected day"],
+  ["MapView", "MapFrame", "Loading → geometry with attribution or missing provider → use summary. Failure → retry", "ui", "map provider failure"],
+  ["Analytics", "Dashboard", "Day/week/month → metrics, missing, loading or busy → refresh. Demo uses information only", "analytics", "empty period displays"],
+  ["Analytics", "Panel:period", "Period → corrected and raw time table → collapse", "corrected-time", "corrected day"],
+  ["Analytics", "Panel:journeys", "Diary → select by ID. Aborted responses never replace the selected trip", "analytics", "changing journey aborts"],
+  ["Analytics", "Panel:detail", "Detail → historical map and speed slider → seek or play/pause. Refresh stops replay", "analytics", "analytics desktop"],
+  ["Analytics", "Panel:visits", "Visits → name observed stop or edit existing → cancel", "analytics", "analytics mobile place CRUD"],
+  ["Analytics", "Panel:comparisons", "Directions → hourly departures or empty state → close table", "analytics", "analytics desktop"],
+  ["Analytics", "Panel:places", "Named places → add or edit → reload preserves committed metadata", "analytics", "analytics mobile place CRUD"],
+  ["Analytics", "Editor", "Create or edit → validation, pending, error or conflict → keep draft, refresh deliberately, cancel or save", "analytics", "analytics busy retries"],
+  ["Analytics", "PlaceRemoval", "Remove by ID → keep or confirm metadata-only deletion → refresh", "material", "material journeys"]
+]

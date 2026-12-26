@@ -31,7 +31,7 @@ import static com.pbuchman.duduhome.ProgressChecks.check;
 import static com.pbuchman.duduhome.ProgressChecks.field;
 import static com.pbuchman.duduhome.ProgressChecks.main;
 
-/** Captures the changed 1.5.1 production Views, driven only by synthetic input on an emulator. */
+/** Captures the current production Views, driven only by synthetic input on an emulator. */
 final class GalleryReleaseChecks {
     private static final String CITY = "Próbogród Chmurowy";
     private static final String STATIC_STREET = "Aleja Sześciu Chmur Próbnych";

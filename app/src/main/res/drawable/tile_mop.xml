@@ -1,12 +1,19 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#30162934">
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/md_pressed_ink">
     <item>
         <selector>
             <item android:state_focused="true">
-                <shape><solid android:color="@color/mop_sky" /><corners android:radius="28dp" />
-                    <stroke android:width="4dp" android:color="#FFFFFF" /></shape>
+                <shape>
+                    <gradient android:angle="270" android:startColor="@color/mop_highlight" android:endColor="@color/mop_sky" />
+                    <corners android:radius="@dimen/shape_sheet" />
+                    <stroke android:width="4dp" android:color="@color/tile_ink" />
+                </shape>
             </item>
-            <item><shape><solid android:color="@color/mop_sky" /><corners android:radius="28dp" /></shape></item>
+            <item>
+                <shape>
+                    <gradient android:angle="270" android:startColor="@color/mop_highlight" android:endColor="@color/mop_sky" />
+                    <corners android:radius="@dimen/shape_sheet" />
+                </shape>
+            </item>
         </selector>
     </item>
 </ripple>

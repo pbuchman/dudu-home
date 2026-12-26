@@ -1,7 +1,18 @@
+import { MapIcon, SymbolIcon } from "./icons";
+import {
+  Action,
+  Choice,
+  Segments,
+  Disclosure,
+  Field,
+  Archive,
+  ClockStatus,
+  Feedback,
+} from "./material";
 import { lazy, Suspense, useState } from "react";
 import type { Adapter, RuntimeConfig } from "./types";
 import { FixtureAdapter } from "./fixtures";
-import { clockLabel, dates, localDate, time } from "./model";
+import { dates, localDate, time } from "./model";
 import { useRoutebook, type Selection } from "./use-routebook";
 import MapView from "./MapView";
 import { Summary } from "./Summary";
@@ -15,7 +26,10 @@ export default function App({
 }) {
   const [analytics, setAnalytics] = useState(false);
   const [activeAdapter, setActiveAdapter] = useState(adapter);
-  const demo = activeAdapter instanceof FixtureAdapter ? activeAdapter : null;
+  const demo =
+    import.meta.env.DEV && activeAdapter instanceof FixtureAdapter
+      ? activeAdapter
+      : null;
   const [selection, setSelection] = useState<Selection>({
     mode: "day",
     date: demo ? "2026-10-05" : localDate(Date.now()),
@@ -27,7 +41,9 @@ export default function App({
     to: selection.to,
   });
   const [validation, setValidation] = useState("");
-  const [scenario, setScenario] = useState("stop_exactly_180_seconds");
+  const [scenario, setScenario] = useState(
+    import.meta.env.DEV ? "stop_exactly_180_seconds" : "",
+  );
   const data = useRoutebook(activeAdapter, selection);
   function selectMode(mode: Selection["mode"]) {
     setAnalytics(false);
@@ -57,33 +73,38 @@ export default function App({
     <>
       <header className="header">
         <div className="brand">
-          <strong>Routebook</strong>
+          <strong>
+            <MapIcon compact />
+            Routebook
+          </strong>
           <span>DUDU7 · prywatna historia</span>
         </div>
         <span className="privacy">
+          {!demo && <SymbolIcon name="privacy" />}
           {demo ? "Dane syntetyczne" : "Prywatne archiwum"}
         </span>
       </header>
       <nav className="toolbar" aria-label="Widok historii">
-        <div className="tabs">
-          {(["day", "live", "range"] as const).map((mode, i) => (
-            <button
-              key={mode}
-              aria-pressed={!analytics && selection.mode === mode}
-              onClick={() => selectMode(mode)}
-            >
-              {["Dzień", "Na żywo", "Zakres"][i]}
-            </button>
-          ))}
-          <button aria-pressed={analytics} onClick={() => setAnalytics(true)}>
-            Analizy
-          </button>
-        </div>
+        <Segments
+          label="Widok"
+          periods={
+            [
+              ["day", "Dzień"],
+              ["live", "Na żywo"],
+              ["range", "Zakres"],
+              ["analytics", "Analizy"],
+            ] as const
+          }
+          selected={analytics ? "analytics" : selection.mode}
+          onSelect={(mode) =>
+            mode === "analytics" ? setAnalytics(true) : selectMode(mode)
+          }
+        />
         {analytics ? null : selection.mode === "range" ? (
           <form className="date-form" onSubmit={rangeSubmit}>
             <label>
               Od
-              <input
+              <Field
                 aria-label="Od"
                 type="date"
                 value={draft.from}
@@ -94,7 +115,7 @@ export default function App({
             </label>
             <label>
               Do
-              <input
+              <Field
                 aria-label="Do"
                 type="date"
                 value={draft.to}
@@ -103,12 +124,10 @@ export default function App({
                 }
               />
             </label>
-            <button type="submit" className="primary">
-              Pokaż zakres
-            </button>
+            <Action intent="apply">Pokaż zakres</Action>
           </form>
         ) : (
-          <input
+          <Field
             type="date"
             aria-label="Wybrany dzień"
             value={selection.date}
@@ -118,22 +137,19 @@ export default function App({
             }}
           />
         )}
-        <button className="primary refresh" onClick={data.refetch}>
+        <Action intent="refresh" onClick={data.refetch}>
           Odśwież
-        </button>
+        </Action>
       </nav>
       {validation && !analytics ? (
-        <p className="banner warning" role="alert">
-          {validation}
-        </p>
+        <Feedback kind="error">{validation}</Feedback>
       ) : null}
-      {demo ? (
-        <details className="demo-controls">
-          <summary>Scenariusze demonstracyjne</summary>
+      {import.meta.env.DEV && demo ? (
+        <Disclosure kind="demo" label="Scenariusze demonstracyjne">
           <div>
             <label>
               Scenariusz
-              <select
+              <Choice
                 aria-label="Scenariusz"
                 value={scenario}
                 onChange={(e) => {
@@ -164,29 +180,41 @@ export default function App({
                       )[c.name] ?? c.name}
                     </option>
                   ))}
-              </select>
+              </Choice>
             </label>
-            <button onClick={() => demo.setClock("fresh")}>
+            <Action intent="utility" onClick={() => demo.setClock("fresh")}>
               Świeży pomiar
-            </button>
-            <button onClick={() => demo.setClock("stale")}>Stary pomiar</button>
-            <button onClick={() => demo.setClock("future_clock")}>
+            </Action>
+            <Action intent="utility" onClick={() => demo.setClock("stale")}>
+              Stary pomiar
+            </Action>
+            <Action
+              intent="utility"
+              onClick={() => demo.setClock("future_clock")}
+            >
               Zegar w przyszłości
-            </button>
-            <button onClick={() => demo.update()}>Aktualizacja SSE</button>
-            <button onClick={() => demo.reconnect()}>
+            </Action>
+            <Action intent="utility" onClick={() => demo.update()}>
+              Aktualizacja SSE
+            </Action>
+            <Action intent="utility" onClick={() => demo.reconnect()}>
               Offline / połącz ponownie
-            </button>
+            </Action>
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {data.error && !analytics ? (
-        <div className="banner warning" role="alert">
-          {data.error} <button onClick={data.refetch}>Ponów pobranie</button>
-        </div>
+        <Feedback kind="error">
+          {data.error}{" "}
+          <Action intent="retry" onClick={data.refetch}>
+            Ponów pobranie
+          </Action>
+        </Feedback>
       ) : null}
       {analytics ? (
-        <Suspense fallback={<p className="notice">Ładowanie analiz…</p>}>
+        <Suspense
+          fallback={<Feedback kind="status">Ładowanie analiz…</Feedback>}
+        >
           <Analytics
             config={config}
             date={selection.date}
@@ -194,94 +222,96 @@ export default function App({
           />
         </Suspense>
       ) : (
-        <main className="workspace">
-          <Summary
-            day={data.day}
-            range={data.range}
-            parts={data.parts}
-            loading={data.loading}
-            error={data.error}
-          />
-          <section className="map-column">
-            <div className="position-strip">
-              <span className={`status-dot ${data.state}`} />
-              <strong>{clockLabel[data.state]}</strong>
-              {data.latest?.point ? (
-                <span>
-                  Pomiar: {localDate(data.latest.point.measured_at)} ·{" "}
-                  {time(data.latest.point.measured_at)}
+        <Archive
+          summary={
+            <Summary
+              day={data.day}
+              range={data.range}
+              parts={data.parts}
+              loading={data.loading}
+              error={data.error}
+            />
+          }
+        >
+          <div className="position-strip">
+            <ClockStatus state={data.state} />
+            {data.latest?.point ? (
+              <span>
+                Pomiar: {localDate(data.latest.point.measured_at)} ·{" "}
+                {time(data.latest.point.measured_at)}
+              </span>
+            ) : null}
+            <span className="connection">
+              {data.connection === "connected"
+                ? "Połączono"
+                : data.connection === "offline"
+                  ? "Offline · ponawianie połączenia"
+                  : "Łączenie…"}
+            </span>
+          </div>
+          {data.state === "future_clock" ? (
+            <Feedback kind="error">
+              Czas pomiaru jest w przyszłości. Pozycja nie jest jeszcze
+              wiarygodnym pomiarem na żywo.
+            </Feedback>
+          ) : null}
+          {selection.mode === "range" ? (
+            <div className="range-progress" aria-live="polite">
+              <span>
+                Mapa uproszczona · {progress?.done ?? 0}/{progress?.total ?? 0}{" "}
+                dni
+                {progress?.cancelled
+                  ? " · anulowano"
+                  : progress?.complete
+                    ? " · pobrano wszystkie dni"
+                    : " · mapa częściowa"}
+              </span>
+              {data.loading ? (
+                <Action intent="cancel" onClick={data.cancel}>
+                  Anuluj pobieranie
+                </Action>
+              ) : null}
+              {progress?.failed.length ? (
+                <span className="warning">
+                  Nie pobrano: {progress.failed.join(", ")}
                 </span>
               ) : null}
-              <span className="connection">
-                {data.connection === "connected"
-                  ? "Połączono"
-                  : data.connection === "offline"
-                    ? "Offline · ponawianie połączenia"
-                    : "Łączenie…"}
+            </div>
+          ) : null}
+          <MapView
+            config={config}
+            latestState={data.state}
+            parts={data.parts}
+            latest={
+              (selection.mode === "live" ||
+                (selection.mode === "day" &&
+                  data.latest?.point &&
+                  localDate(data.latest.point.measured_at) ===
+                    selection.date)) &&
+              data.state !== "future_clock"
+                ? (data.latest?.point ?? null)
+                : null
+            }
+            selectionKey={JSON.stringify(selection)}
+          />
+          <div className="map-footer">
+            <div className="legend">
+              <span>
+                <i className="route-key" />
+                Trasa
+              </span>
+              <span>
+                <i className="stop-key" />
+                Postój
+              </span>
+              <span>
+                <i className="gap-key" />
+                Przerwa GPS
               </span>
             </div>
-            {data.state === "future_clock" ? (
-              <p className="notice warning" role="alert">
-                Czas pomiaru jest w przyszłości. Pozycja nie jest jeszcze
-                wiarygodnym pomiarem na żywo.
-              </p>
-            ) : null}
-            {selection.mode === "range" ? (
-              <div className="range-progress" aria-live="polite">
-                <span>
-                  Mapa uproszczona · {progress?.done ?? 0}/
-                  {progress?.total ?? 0} dni
-                  {progress?.cancelled
-                    ? " · anulowano"
-                    : progress?.complete
-                      ? " · pobrano wszystkie dni"
-                      : " · mapa częściowa"}
-                </span>
-                {data.loading ? (
-                  <button onClick={data.cancel}>Anuluj pobieranie</button>
-                ) : null}
-                {progress?.failed.length ? (
-                  <span className="warning">
-                    Nie pobrano: {progress.failed.join(", ")}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-            <MapView
-              config={config}
-              latestState={data.state}
-              parts={data.parts}
-              latest={
-                (selection.mode === "live" ||
-                  (selection.mode === "day" &&
-                    data.latest?.point &&
-                    localDate(data.latest.point.measured_at) ===
-                      selection.date)) &&
-                data.state !== "future_clock"
-                  ? (data.latest?.point ?? null)
-                  : null
-              }
-              selectionKey={JSON.stringify(selection)}
-            />
-            <div className="map-footer">
-              <div className="legend">
-                <span>
-                  <i className="route-key" />
-                  Trasa
-                </span>
-                <span>
-                  <i className="stop-key" />
-                  Postój
-                </span>
-                <span>
-                  <i className="gap-key" />
-                  Przerwa GPS
-                </span>
-              </div>
-              <span>Odległość szacowana z GPS · Europe/Warsaw</span>
-            </div>
-          </section>
-        </main>
+            <span>Odległość szacowana z GPS · Europe/Warsaw</span>
+          </div>
+        </Archive>
       )}
     </>
   );
