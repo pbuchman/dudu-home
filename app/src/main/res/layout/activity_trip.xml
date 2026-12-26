@@ -1,40 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView android:id="@+id/trip_root" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true"
     android:background="@drawable/background_gradient">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="32dp" android:gravity="center_horizontal">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/space_page" android:gravity="center_horizontal">
+        <LinearLayout android:id="@+id/trip_header" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:gravity="center_vertical">
-            <Button android:id="@+id/trip_back" android:layout_width="wrap_content" android:layout_height="56dp" android:text="@string/back_to_menu" />
-            <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:gravity="end" android:text="@string/trip_title" android:textSize="22sp" android:textColor="@color/text_secondary" />
+            <Button style="@style/DuduButton.Text" android:id="@+id/trip_back" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/back_to_menu" />
+            <TextView android:textAppearance="@style/Type.Section" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                android:gravity="end" android:text="@string/trip_title" />
         </LinearLayout>
-        <Button android:id="@+id/trip_overlay_toggle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:minHeight="56dp" android:layout_marginTop="24dp" android:text="@string/trip_overlay_show" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:layout_marginTop="8dp" android:text="@string/trip_overlay_hint"
-            android:textSize="16sp" android:textColor="@color/text_secondary" />
-        <ImageView android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="24dp"
+        <Button style="@style/DuduButton" android:id="@+id/trip_overlay_toggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_section" android:text="@string/trip_overlay_show" />
+        <TextView android:textAppearance="@style/Type.Support" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="@dimen/space_related" android:text="@string/trip_overlay_hint" />
+        <ImageView android:layout_width="96dp" android:layout_height="96dp" android:layout_marginTop="@dimen/space_section"
             android:src="@drawable/art_navigation_pin" android:importantForAccessibility="no" />
-        <TextView android:id="@+id/trip_locality" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:textSize="24sp" android:fontFamily="sans-serif-medium" android:textColor="@color/text_primary" />
-        <TextView android:id="@+id/trip_street" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:layout_marginTop="8dp" android:textSize="32sp" android:fontFamily="sans-serif-medium" android:breakStrategy="simple" android:hyphenationFrequency="none" android:textColor="@color/text_primary" />
-        <TextView android:id="@+id/trip_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:layout_marginTop="24dp" android:textSize="36sp" android:textColor="@color/accent_blue" />
-        <TextView android:id="@+id/trip_time_label" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:layout_marginTop="16dp" android:text="Czas sesji"
-            android:textSize="16sp" android:textColor="@color/text_secondary" />
-        <TextView android:id="@+id/trip_time" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:text="00:00:00" android:fontFamily="monospace"
-            android:textSize="36sp" android:textColor="@color/accent_blue" />
-        <TextView android:id="@+id/trip_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:gravity="center" android:layout_marginTop="8dp" android:textSize="16sp" android:textColor="@color/text_secondary" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="24dp" android:orientation="horizontal" android:gravity="center">
-            <Button android:id="@+id/trip_primary" android:layout_width="wrap_content" android:layout_height="56dp" android:minWidth="160dp" android:text="@string/trip_start" />
-            <Button android:id="@+id/trip_reset" android:layout_width="wrap_content" android:layout_height="56dp" android:layout_marginStart="16dp" android:text="@string/trip_reset" />
+        <TextView android:textAppearance="@style/Type.Locality" android:id="@+id/trip_locality" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" />
+        <TextView android:textAppearance="@style/Type.Display" android:id="@+id/trip_street" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="@dimen/space_related" android:breakStrategy="simple" android:hyphenationFrequency="none" />
+        <TextView android:textAppearance="@style/Type.Counter" android:id="@+id/trip_distance" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="@dimen/space_section" />
+        <TextView android:textAppearance="@style/Type.Support" android:id="@+id/trip_time_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="@dimen/space_panel" android:text="Czas sesji" />
+        <TextView android:textAppearance="@style/Type.Duration" android:id="@+id/trip_time" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:text="00:00:00" />
+        <TextView android:textAppearance="@style/Type.Support" android:accessibilityLiveRegion="polite" android:id="@+id/trip_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:layout_marginTop="@dimen/space_related" />
+        <LinearLayout android:id="@+id/trip_commands" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_section" android:orientation="horizontal" android:gravity="center">
+            <Button style="@style/DuduButton.Filled" android:id="@+id/trip_primary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/trip_start" />
+            <Button style="@style/DuduButton.Text" android:id="@+id/trip_reset" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/trip_reset" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

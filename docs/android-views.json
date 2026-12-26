@@ -1,0 +1,315 @@
+{
+  "activities": {
+    "ui/MainActivity": "launcher",
+    "ui/TripActivity": "internal",
+    "ui/SpeedTestActivity": "internal",
+    "startup/HomeWakeActivity": "headless"
+  },
+  "shared": {
+    "ui/MaterialUi": "button.setTextColor(button.getContext().getColorStateList(",
+    "ui/FormPanel": "class FormPanel extends LinearLayout",
+    "ui/ContentDialogs": "dialog.show()",
+    "ui/FloatingPanelPosition": "windows.addView(panel,layout)",
+    "ui/PanelDragLayout": "extends LinearLayout",
+    "ui/ProgressPanel": "extends PanelDragLayout"
+  },
+  "factories": {
+    "ui/NavigationPanel": { "Dialog": 1, "ImageButton": 1, "TextView": 1 },
+    "ui/SpeedTestView": { "Button": 1, "TextView": 1 },
+    "ui/TripLocationCard": { "ImageButton": 1, "TextView": 1 }
+  },
+  "layouts": {
+    "activity_main": {
+      "root": "FrameLayout",
+      "owner": "ui/MainActivity",
+      "inputTypes": { "roborock_input": "textPassword", "gate_number_input": "phone" },
+      "controls": {
+        "settings_button": "DuduButton.Utility",
+        "open_gate_button": "ActionTile",
+        "full_cleaning_button": "ActionTile",
+        "full_mop_button": "ActionTile",
+        "where_am_i_button": "ActionTile",
+        "roborock_input": "SecureField",
+        "save_roborock_button": "FormSave",
+        "cancel_roborock_button": "FormReturn",
+        "gate_number_input": "SecureField",
+        "save_number_button": "FormSave",
+        "cancel_number_button": "FormReturn",
+        "cancel_attempt": "DuduButton.Cancel",
+        "retry_button": "DuduButton.Filled",
+        "close_button": "DuduButton"
+      }
+    },
+    "activity_trip": {
+      "root": "ScrollView",
+      "owner": "ui/TripActivity",
+      "controls": {
+        "trip_back": "DuduButton.Text",
+        "trip_overlay_toggle": "DuduButton",
+        "trip_primary": "DuduButton.Filled",
+        "trip_reset": "DuduButton.Text"
+      }
+    },
+    "automation_progress": {
+      "root": "com.pbuchman.duduhome.ui.ProgressPanel",
+      "owner": "ui/AutomationBanner",
+      "controls": {
+        "banner_cancel_attempt": "DuduButton.Cancel"
+      }
+    },
+    "automation_progress_floating": {
+      "root": "com.pbuchman.duduhome.ui.ProgressPanel",
+      "owner": "ui/AutomationBanner",
+      "controls": {
+        "banner_cancel_attempt": "DuduButton.Floating"
+      }
+    }
+  },
+  "views": [
+    {
+      "id": "home",
+      "entry": "Launcher, monitor notification or return from action",
+      "source": "ui/MainActivity",
+      "template": "activity_main#menu_content",
+      "bind": ["MaterialUi.safeArea(", "MaterialUi.header(", "MaterialUi.actions(", "R.id.action_tiles", "R.id.automation_status", "R.string.automation_permissions_missing", "R.string.import_failed"],
+      "recovery": "Show disabled automation, missing permission or failed private import in the status. Busy taps report a toast. Back removes only this task.",
+      "test": "GalleryChecks#four action tiles"
+    },
+    {
+      "id": "number",
+      "entry": "First run, Settings > Numer bramy or attempted gate action with no number",
+      "source": "ui/MainActivity",
+      "template": "activity_main#number_setup_content",
+      "bind": ["showNumberSetup()", "R.id.gate_number_error", "R.string.gate_number_invalid", "R.string.gate_number_save_failed"],
+      "recovery": "Invalid or failed save keeps the field. Correct and save to start cooldown without dialing. Cancel or Back clears the draft.",
+      "test": "ui/WindowLayoutChecks#failed validation writes nothing"
+    },
+    {
+      "id": "robot",
+      "entry": "Settings > Dane dostępowe Roborock, missing or rejected credentials",
+      "source": "ui/MainActivity",
+      "template": "activity_main#roborock_setup_content",
+      "bind": ["showRoborockSetup(false)", "R.string.roborock_setup_invalid", "R.string.mop_setup_missing"],
+      "recovery": "Explain the failure in place. Save or return without starting a routine. A missing Mop never selects Cleaning.",
+      "test": "ui/WindowLayoutChecks#window-robot-setup"
+    },
+    {
+      "id": "settings",
+      "entry": "Home > Ustawienia",
+      "source": "ui/MainActivity",
+      "template": "ui/ContentDialogs",
+      "bind": [".setTitle(R.string.settings)", ".setItems("],
+      "recovery": "Scroll to all six commands. Back dismisses without invoking a command.",
+      "test": "ui/PassiveWindowChecks#import setting is reachable in the real scrollable dialog"
+    },
+    {
+      "id": "location-info",
+      "entry": "Settings > Lokalizacja",
+      "source": "ui/MainActivity",
+      "template": "ui/ContentDialogs",
+      "bind": [".setTitle(\"Lokalizacja\")"],
+      "recovery": "Close the setup guidance or installed state. Use the private installer to make changes.",
+      "test": "ui/WindowLayoutChecks#window-location"
+    },
+    {
+      "id": "map-credit",
+      "entry": "Settings > Dane map OSM",
+      "source": "ui/MainActivity",
+      "template": "ui/ContentDialogs",
+      "bind": [".setTitle(\"Dane map\")"],
+      "recovery": "Dismiss attribution and data-source notes with OK or Back.",
+      "test": "ui/WindowLayoutChecks#window-attribution"
+    },
+    {
+      "id": "media-access",
+      "entry": "Settings > Yanosik i Spotify",
+      "source": "ui/MainActivity",
+      "template": "ui/ContentDialogs",
+      "bind": [".setTitle(R.string.yanosik_notification_access)", "Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"],
+      "recovery": "Explain grant or denial. Only the settings action leaves Dudu. The system owns permission changes.",
+      "test": "GalleryChecks#media-access"
+    },
+    {
+      "id": "media-access-unavailable",
+      "entry": "System settings unavailable after choosing the access action",
+      "source": "ui/MainActivity",
+      "template": "ui/ContentDialogs",
+      "bind": [".setMessage(R.string.yanosik_access_unavailable)"],
+      "recovery": "Dismiss the fallback message. No implied permission grant or automatic launch. The capture covers the parent dialog.",
+      "test": "ui/WindowLayoutChecks#window-media-access"
+    },
+    {
+      "id": "shortcuts",
+      "entry": "Home > three ordered slots and Test internetu",
+      "source": "ui/NavigationPanel",
+      "template": "activity_main#navigation_tiles",
+      "bind": ["R.id.navigation_slot_1", "R.id.navigation_slot_2", "R.id.navigation_slot_3", "R.id.internet_speed_tile", "refreshSpeedTile()"],
+      "recovery": "Load failure shows empty slots and a toast. A singleton requests Maps directly. Multiple destinations open the chooser. A missing test activity restores the shortcut.",
+      "test": "ui/SpeedTileChecks#three destination slots and one speed tile"
+    },
+    {
+      "id": "empty-slot",
+      "entry": "Home > empty destination",
+      "source": "ui/NavigationPanel",
+      "template": "ui/ContentDialogs",
+      "bind": [".setMessage(R.string.navigation_empty_help)"],
+      "recovery": "Dismiss guidance without navigation or import. The fixture checks the empty slot before opening.",
+      "test": "MapsChecks#empty state rendered"
+    },
+    {
+      "id": "navigation-import",
+      "entry": "Settings > navigation import",
+      "source": "ui/NavigationPanel",
+      "template": "system/document-picker",
+      "bind": ["Intent.ACTION_OPEN_DOCUMENT", "R.string.navigation_import_interrupted", "R.string.navigation_import_failed"],
+      "recovery": "Loading, interruption, failure and success use toasts. Cancel or invalid input preserves the list. Only a valid file replaces all slots.",
+      "test": "ui/NavigationImportChecks#bad document keeps destinations"
+    },
+    {
+      "id": "choose-destination",
+      "entry": "Home > configured group",
+      "source": "ui/NavigationPanel",
+      "template": "ui/NavigationPanel",
+      "bind": ["new SelectorLayout(activity)", "dialog.setContentView(content)", "R.string.navigation_close", "R.string.navigation_maps_missing"],
+      "recovery": "Back and Close release the selector and return focus. Failure reports a toast and retains the list. Restore without auto-launching Maps.",
+      "test": "ui/NavigationGroupChecks#one launch per selection despite double tap"
+    },
+    {
+      "id": "gate",
+      "entry": "Gate tile or guarded automatic departure and return",
+      "source": "ui/MainActivity",
+      "template": "activity_main#call_status_content",
+      "bind": ["R.id.progress", "R.id.status_icon", "R.id.status_title", "R.id.status_description", "R.id.error_actions", "showCooldownAndFinish("],
+      "recovery": "Respect cooldown. Own outgoing then idle indicates call success. Error waits for explicit Retry or Close.",
+      "test": "GalleryChecks#gate-cooldown"
+    },
+    {
+      "id": "manual-routine",
+      "entry": "Full Cleaning or Full Mop tile",
+      "source": "ui/MainActivity",
+      "template": "activity_main#call_status_content",
+      "bind": ["renderCleaningResult(", "R.string.mop_accepted", "R.string.cleaning_failed_title"],
+      "recovery": "Show accepted, failed, uncertain or cancelled state. Respect cleanup. Manual error remains dismissible, without automatic replay.",
+      "test": "GalleryChecks#routine-uncertain"
+    },
+    {
+      "id": "automatic-cleaning",
+      "entry": "Automatic departure continuation",
+      "source": "ui/MainActivity",
+      "template": "activity_main#call_status_content",
+      "bind": ["R.string.automatic_cleaning_accepted", "R.string.automatic_cleaning_used"],
+      "recovery": "Brief skips and errors end after 2.5 seconds and cleanup. No credential form, retry or automatic Mop.",
+      "test": "AutomaticCleaningUiChecks#automatic failure feedback releases presentation"
+    },
+    {
+      "id": "cancel",
+      "entry": "Action or Back while an attempt is active",
+      "source": "ui/MainActivity",
+      "template": "activity_main#call_status_content",
+      "bind": ["R.string.cancelling_attempt", "R.string.attempt_command_sent", "R.string.attempt_cancelled"],
+      "recovery": "Disable repeated cancellation. Wait for cleanup and distinguish a sent request from a cancelled one.",
+      "test": "roborock/RoborockCancellationUiChecks#cancellation cannot release the screen or lease early"
+    },
+    {
+      "id": "inline-progress",
+      "entry": "Automation status while home is visible",
+      "source": "ui/ProgressOverlay",
+      "template": "automation_progress#banner_body",
+      "bind": ["AutomationBanner.create(activity)", "AutomationBanner.render(inline,state)"],
+      "recovery": "Show detection, queue, running or terminal text. Cancel only the displayed occurrence. Yield to foreground action UI.",
+      "test": "ProgressChecks#one inline banner"
+    },
+    {
+      "id": "floating-progress",
+      "entry": "Automation over another app with overlay access",
+      "source": "ui/ProgressOverlay",
+      "template": "automation_progress_floating#banner_body",
+      "bind": ["AutomationBanner.createFloating(context)", "position.attach("],
+      "recovery": "Drag or cancel without stealing focus. On denial remove the overlay and retain notification cancellation when available.",
+      "test": "ProgressChecks#window removed after cancellation"
+    },
+    {
+      "id": "attempt-notification",
+      "entry": "Cancellable automation or cleanup",
+      "source": "ui/ProgressOverlay",
+      "template": "system/notification",
+      "bind": ["notification.addAction(", "PendingIntent.getService("],
+      "recovery": "Use the captured attempt token only. Remove the action during cleanup and the notification on completion.",
+      "test": "CancellationUiChecks#current attempt has notification cancellation"
+    },
+    {
+      "id": "trip",
+      "entry": "Gdzie jestem, address tap or trip notification",
+      "source": "ui/TripActivity",
+      "template": "activity_trip#trip_street",
+      "bind": ["MaterialUi.safeArea(", "MaterialUi.header(", "MaterialUi.actions(", "R.id.trip_time", "R.id.trip_distance", "R.id.trip_status", "R.string.trip_permissions", "R.string.trip_overlay_save_error"],
+      "recovery": "Show unavailable GPS, unknown or full address and session totals. Preserve totals on pause, missing permission or failed persistence. Back exits without stopping.",
+      "test": "TripUiChecks#panel toggle leaves trip unchanged"
+    },
+    {
+      "id": "trip-reset",
+      "entry": "Reset with nonzero time or distance",
+      "source": "ui/TripActivity",
+      "template": "ui/ContentDialogs",
+      "bind": ["resetDialog=ContentDialogs.show(", "controller.command(\"RESET\")"],
+      "recovery": "Cancel or Back retains both totals. Confirmation clears both without changing active or paused state.",
+      "test": "TripUiChecks#confirmed paused reset zeros both"
+    },
+    {
+      "id": "address-card",
+      "entry": "Active trip while background card enabled",
+      "source": "ui/TripPresentation",
+      "template": "ui/TripLocationCard",
+      "bind": ["new TripLocationCard(", "position.attach("],
+      "bindTemplate": ["address.setOnClickListener(open)", "R.id.trip_overlay_close", "close.setContentDescription(", "close.setOnClickListener(hide)", "MaterialUi.preciseType(row, appearance)"],
+      "recovery": "Hide or move without changing totals. Restore from the passive screen. Yield to automation. Preserve full text in detail.",
+      "test": "TripUiChecks#overlay tap opens trip"
+    },
+    {
+      "id": "address-notification",
+      "entry": "Active trip with a notification grant",
+      "source": "ui/TripPresentation",
+      "template": "system/notification",
+      "bind": ["new Notification.BigTextStyle()", "setContentIntent(intent)"],
+      "recovery": "Revocation hides the notice. Restore the same address once available. A tap waits for protected actions to finish.",
+      "test": "ui/TripNotificationChecks#identical-label permission/channel transitions must update visibility trace and restore notice"
+    },
+    {
+      "id": "speed",
+      "entry": "Home > Test internetu",
+      "source": "ui/SpeedTestActivity",
+      "template": "ui/SpeedTestView",
+      "bind": ["new SpeedTestView(", "setContentView(screen)", "screen.running()", "screen.error(", "screen.result()"],
+      "bindTemplate": ["MaterialUi.safeArea(", "MaterialUi.command(", "R.id.speed_cancel", "R.id.speed_retry", "R.id.speed_back", "text.setTextAppearance("],
+      "recovery": "Network loss, budget, timeout and engine failures offer explicit retry. Cancel, Back or foreground loss ends the attempt. Results allow repeat or return.",
+      "test": "speedqa/SpeedIntegrationChecks#error offers explicit retry"
+    },
+    {
+      "id": "speed-probe",
+      "entry": "Active measurement, no visible web content",
+      "source": "speed/SpeedTestWebEngine",
+      "template": "system/hidden-webview",
+      "bind": ["browser.setAlpha(0f)", "browser.setFocusable(false)", "WebView.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"],
+      "recovery": "Report failures through native speed UI. Close the engine on exit. Reclassify as a web client before displaying content.",
+      "test": "speedqa/SpeedIntegrationChecks#covered measurement disposed"
+    },
+    {
+      "id": "monitor-notification",
+      "entry": "Foreground GPS monitor with all required grants",
+      "source": "location/HomeMonitorService",
+      "template": "system/notification",
+      "bind": ["setContentIntent(open)", "startForeground(17,notification", "\"MONITOR_FOREGROUND_DENIED\""],
+      "recovery": "Tap opens home. Missing grants prevent startup. Denied foreground start stops the service. Emulator fixture checks the denied branch only.",
+      "test": "ui/WindowLayoutChecks#monitor cannot start"
+    },
+    {
+      "id": "wake",
+      "entry": "Vendor ignition shortcut",
+      "source": "startup/HomeWakeActivity",
+      "template": "system/no-display",
+      "bind": ["HomeMonitorService.ensureStarted(this)", "finishAndRemoveTask()"],
+      "recovery": "Remove only the wake task. Do not open the menu or rearm from a screen event. Vendor wake needs physical verification.",
+      "test": "WakeChecks#Wake entry must not rearm a journey"
+    }
+  ]
+}

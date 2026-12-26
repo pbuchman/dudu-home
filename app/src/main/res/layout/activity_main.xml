@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout android:id="@+id/home_root" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/background_gradient">
-
     <ScrollView
+        android:defaultFocusHighlightEnabled="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
         android:overScrollMode="never">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingStart="32dp"
-            android:paddingTop="24dp"
-            android:paddingEnd="32dp"
-            android:paddingBottom="24dp">
-
+            android:paddingStart="@dimen/space_page"
+            android:paddingTop="@dimen/space_section"
+            android:paddingEnd="@dimen/space_page"
+            android:paddingBottom="@dimen/space_section">
             <LinearLayout
                 android:id="@+id/menu_content"
                 android:layout_width="match_parent"
@@ -27,183 +25,96 @@
                 android:gravity="start"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="64dp"
+                <LinearLayout android:id="@+id/menu_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                     android:orientation="horizontal" android:gravity="center_vertical">
                     <ImageView android:layout_width="56dp" android:layout_height="56dp"
                         android:src="@drawable/ic_launcher" android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_weight="1"
-                        android:layout_height="wrap_content" android:layout_marginStart="16dp" android:orientation="vertical">
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:text="@string/app_name" android:textSize="32sp" android:fontFamily="sans-serif-medium"
-                            android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="20sp"
-                            android:autoSizeMaxTextSize="32sp" android:autoSizeStepGranularity="2sp"
-                            android:textColor="@color/text_primary" />
+                        android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_panel" android:orientation="vertical">
+                        <TextView android:textAppearance="@style/Type.Display" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/app_name" android:id="@+id/brand_name" />
                     </LinearLayout>
-                    <Button android:id="@+id/settings_button" android:layout_width="wrap_content"
-                        android:layout_height="56dp" android:paddingHorizontal="24dp" android:background="@drawable/button_secondary"
-                        android:textColor="@color/text_primary" android:textSize="18sp"
-                        android:text="@string/settings" android:textAllCaps="false" />
+                    <Button style="@style/DuduButton.Utility" android:id="@+id/settings_button" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings" />
                 </LinearLayout>
                 <FrameLayout android:id="@+id/automation_progress_host" android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
                 <LinearLayout android:id="@+id/action_tiles" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:orientation="horizontal" android:gravity="top" android:baselineAligned="false">
+                    android:layout_marginTop="@dimen/space_panel" android:orientation="horizontal" android:gravity="top" android:baselineAligned="false">
                     <LinearLayout android:id="@+id/open_gate_button" style="@style/ActionTile"
                         android:background="@drawable/tile_gate" android:contentDescription="@string/open_gate">
-                        <ImageView style="@style/TileIllustration" android:src="@drawable/art_gate" />
+                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_gate" />
                         <TextView style="@style/TileTitle" android:text="@string/open_gate" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/full_cleaning_button" style="@style/ActionTile"
-                        android:layout_marginStart="16dp" android:background="@drawable/tile_cleaning"
+                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_cleaning"
                         android:contentDescription="@string/full_cleaning">
-                        <ImageView style="@style/TileIllustration" android:src="@drawable/art_cleaning" />
+                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_cleaning" />
                         <TextView style="@style/TileTitle" android:text="@string/cleaning_name" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/full_mop_button" style="@style/ActionTile"
-                        android:layout_marginStart="16dp" android:background="@drawable/tile_mop"
+                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_mop"
                         android:contentDescription="@string/full_mop">
-                        <ImageView style="@style/TileIllustration" android:src="@drawable/art_mop" />
+                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_mop" />
                         <TextView style="@style/TileTitle" android:text="@string/mop_name" />
                     </LinearLayout>
                     <LinearLayout android:id="@+id/where_am_i_button" style="@style/ActionTile"
-                        android:layout_marginStart="16dp" android:background="@drawable/tile_cleaning"
+                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_cleaning"
                         android:contentDescription="@string/trip_title">
-                        <ImageView style="@style/TileIllustration" android:src="@drawable/art_navigation_pin" />
+                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_navigation_pin" />
                         <TextView style="@style/TileTitle" android:text="@string/trip_title" />
                     </LinearLayout>
                 </LinearLayout>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:text="@string/navigation_title"
-                    android:textSize="22sp" android:fontFamily="sans-serif-medium" android:textColor="@color/text_secondary" />
+                <TextView android:textAppearance="@style/Type.Section" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_panel" android:text="@string/navigation_title" />
                 <LinearLayout android:id="@+id/navigation_tiles" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_row"
                     android:orientation="horizontal" android:baselineAligned="false" />
-                <TextView
+                <TextView android:textAppearance="@style/Type.Support"
                     android:id="@+id/automation_status"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:gravity="start"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="16sp" />
+                    android:layout_marginTop="@dimen/space_panel"
+                    android:gravity="start" />
             </LinearLayout>
-
-            <LinearLayout android:id="@+id/roborock_setup_content" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:visibility="gone">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/roborock_setup_title" android:textColor="@color/text_primary" android:textSize="30sp" />
-                <TextView android:id="@+id/roborock_setup_message" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:gravity="center" android:maxWidth="680dp"
-                    android:text="@string/roborock_setup_description" android:textColor="@color/text_secondary" android:textSize="17sp" />
-                <EditText android:id="@+id/roborock_input" android:layout_width="match_parent" android:layout_height="64dp"
-                    android:layout_marginTop="24dp"
-                    android:inputType="textPassword" android:importantForAutofill="no" android:saveEnabled="false"
-                    android:hint="@string/roborock_setup_title" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
-                <Button android:id="@+id/save_roborock_button" android:layout_width="wrap_content" android:layout_height="52dp"
-                    android:layout_marginTop="20dp"
-                    android:text="@string/save_roborock" android:textAllCaps="false" />
-                <Button android:id="@+id/cancel_roborock_button" android:layout_width="wrap_content" android:layout_height="48dp"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/back_to_menu" android:textAllCaps="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/number_setup_content"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:maxWidth="720dp"
-                    android:text="@string/gate_number_title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="30sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center"
-                    android:lineSpacingExtra="3dp"
-                    android:maxWidth="680dp"
-                    android:text="@string/gate_number_description"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="17sp" />
-
-                <EditText
-                    android:id="@+id/gate_number_input"
-                    android:layout_width="match_parent"
-                    android:layout_height="60dp"
-                    android:layout_marginTop="26dp"
-                    android:backgroundTint="@color/accent_blue"
-                    android:digits="+0123456789 ()-"
-                    android:fontFamily="sans-serif"
-                    android:gravity="center_vertical"
-                    android:hint="@string/gate_number_hint"
-                    android:imeOptions="actionDone"
-                    android:importantForAutofill="no"
-                    android:saveEnabled="false"
-                    android:inputType="phone"
-                    android:maxWidth="560dp"
-                    android:maxLines="1"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
-                    android:textColor="@color/text_primary"
-                    android:textColorHint="@color/text_secondary"
-                    android:textSize="20sp" />
-
-                <TextView
-                    android:id="@+id/gate_number_error"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:maxWidth="560dp"
-                    android:textColor="@color/error_red"
-                    android:textSize="15sp"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/save_number_button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="24dp"
-                    android:background="@drawable/button_primary"
-                    android:minWidth="220dp"
-                    android:paddingStart="24dp"
-                    android:paddingEnd="24dp"
-                    android:text="@string/save_and_continue"
-                    android:textAllCaps="false"
-                    android:textColor="@color/background_top"
-                    android:textSize="16sp" />
-                <Button android:id="@+id/cancel_number_button" android:layout_width="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_height="48dp" android:text="@string/back_to_menu" android:textAllCaps="false" />
-            </LinearLayout>
-
+            <com.pbuchman.duduhome.ui.FormPanel android:id="@+id/roborock_setup_content"
+                style="@style/Form" android:visibility="gone">
+                <TextView style="@style/FormTitle" android:text="@string/roborock_setup_title"
+                    android:labelFor="@id/roborock_input" />
+                <TextView android:id="@+id/roborock_setup_message" style="@style/FormCopy"
+                    android:text="@string/roborock_setup_description" />
+                <EditText android:id="@+id/roborock_input" style="@style/SecureField"
+                    android:inputType="textPassword" android:hint="@string/roborock_setup_title" />
+                <Button android:id="@+id/save_roborock_button" style="@style/FormSave" android:text="@string/save_roborock" />
+                <Button android:id="@+id/cancel_roborock_button" style="@style/FormReturn" android:text="@string/back_to_menu" />
+            </com.pbuchman.duduhome.ui.FormPanel>
+            <com.pbuchman.duduhome.ui.FormPanel android:id="@+id/number_setup_content"
+                style="@style/Form" android:visibility="gone">
+                <TextView style="@style/FormTitle" android:text="@string/gate_number_title"
+                    android:labelFor="@id/gate_number_input" />
+                <TextView style="@style/FormCopy" android:text="@string/gate_number_description" />
+                <EditText android:id="@+id/gate_number_input" style="@style/SecureField"
+                    android:digits="+0123456789 ()-" android:gravity="center_vertical"
+                    android:hint="@string/gate_number_hint" android:imeOptions="actionDone"
+                    android:inputType="phone" android:selectAllOnFocus="true" android:singleLine="true" />
+                <TextView android:id="@+id/gate_number_error" style="@style/FormCopy"
+                    android:textAppearance="@style/Type.Error" android:visibility="gone" />
+                <Button android:id="@+id/save_number_button" style="@style/FormSave" android:text="@string/save_and_continue" />
+                <Button android:id="@+id/cancel_number_button" style="@style/FormReturn" android:text="@string/back_to_menu" />
+            </com.pbuchman.duduhome.ui.FormPanel>
             <LinearLayout
                 android:id="@+id/call_status_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="vertical">
-
                 <ImageView android:id="@+id/action_illustration" android:layout_width="@dimen/action_art_width"
                     android:layout_height="@dimen/action_art_height" android:src="@drawable/art_gate"
                     android:scaleType="fitCenter" android:importantForAccessibility="no" />
-
                 <FrameLayout
                     android:layout_width="@dimen/action_indicator_size"
                     android:layout_height="@dimen/action_indicator_size">
-
                     <ProgressBar
                         android:id="@+id/progress"
                         style="?android:attr/progressBarStyleLarge"
@@ -211,8 +122,7 @@
                         android:layout_height="@dimen/action_progress_size"
                         android:layout_gravity="center"
                         android:indeterminate="true"
-                        android:indeterminateTint="@color/accent_blue" />
-
+                        android:indeterminateTint="@color/md_primary" />
                     <ImageView
                         android:id="@+id/status_icon"
                         android:layout_width="@dimen/action_icon_size"
@@ -221,38 +131,26 @@
                         android:contentDescription="@string/success_icon_description"
                         android:visibility="gone" />
                 </FrameLayout>
-
-                <TextView
+                <TextView android:textAppearance="@style/Type.Headline" android:accessibilityLiveRegion="polite"
                     android:id="@+id/status_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/action_title_gap"
-                    android:fontFamily="sans-serif-medium"
                     android:gravity="center"
                     android:maxWidth="720dp"
-                    android:text="@string/state_starting"
-                    android:textColor="@color/text_primary"
-                    android:textSize="30sp" />
-
-                <TextView
+                    android:text="@string/state_starting" />
+                <TextView android:textAppearance="@style/Type.Body"
                     android:id="@+id/status_description"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/action_detail_gap"
                     android:gravity="center"
-                    android:lineSpacingExtra="3dp"
                     android:maxWidth="680dp"
-                    android:text="@string/state_starting_description"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="17sp" />
-
-                <Button android:id="@+id/cancel_attempt" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:minHeight="76dp" android:minWidth="76dp"
-                    android:layout_marginTop="@dimen/action_cancel_gap" android:paddingHorizontal="24dp"
-                    android:background="@drawable/button_secondary" android:textColor="@color/text_primary"
-                    android:textSize="20sp" android:textAllCaps="false" android:text="@string/cancel_attempt"
+                    android:text="@string/state_starting_description" />
+                <Button style="@style/DuduButton.Cancel" android:id="@+id/cancel_attempt" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/action_cancel_gap" android:text="@string/cancel_attempt"
                     android:visibility="gone" />
-
                 <LinearLayout
                     android:id="@+id/error_actions"
                     android:layout_width="wrap_content"
@@ -261,34 +159,16 @@
                     android:gravity="center"
                     android:orientation="horizontal"
                     android:visibility="gone">
-
-                    <Button
+                    <Button style="@style/DuduButton.Filled"
                         android:id="@+id/retry_button"
                         android:layout_width="wrap_content"
-                        android:layout_height="52dp"
-                        android:layout_marginEnd="10dp"
-                        android:background="@drawable/button_primary"
-                        android:minWidth="128dp"
-                        android:paddingStart="22dp"
-                        android:paddingEnd="22dp"
-                        android:text="@string/retry"
-                        android:textAllCaps="false"
-                        android:textColor="@color/background_top"
-                        android:textSize="16sp" />
-
-                    <Button
+                        android:layout_height="wrap_content"
+                        android:text="@string/retry" />
+                    <Button style="@style/DuduButton"
                         android:id="@+id/close_button"
                         android:layout_width="wrap_content"
-                        android:layout_height="52dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/button_secondary"
-                        android:minWidth="128dp"
-                        android:paddingStart="22dp"
-                        android:paddingEnd="22dp"
-                        android:text="@string/close"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp" />
+                        android:layout_height="wrap_content"
+                        android:text="@string/close" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

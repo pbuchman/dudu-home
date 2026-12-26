@@ -4,27 +4,45 @@
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowNoTitle">true</item>
-        <item name="android:colorAccent">@color/accent_blue</item>
+        <item name="android:colorAccent">@color/md_primary</item>
         <item name="android:statusBarColor">@color/background_top</item>
         <item name="android:navigationBarColor">@color/background_bottom</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowBackground">@drawable/background_gradient</item>
         <item name="android:buttonStyle">@style/DuduButton</item>
+        <item name="android:alertDialogTheme">@style/DuduDialog</item>
     </style>
-    <style name="DuduButton" parent="android:style/Widget.Material.Button">
-        <item name="android:background">@drawable/button_secondary</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textSize">18sp</item>
-        <item name="android:minHeight">52dp</item>
-        <item name="android:paddingStart">24dp</item>
-        <item name="android:paddingEnd">24dp</item>
+    <style name="DuduDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/sheet</item>
+        <item name="android:colorAccent">@color/md_primary</item>
+        <item name="android:textColorPrimary">@color/md_on_surface</item>
+        <item name="android:textColorSecondary">@color/md_on_variant</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="DuduButton.Cancel" parent="DuduButton">
+        <item name="android:minHeight">@dimen/target_cancel</item>
+        <item name="android:minWidth">@dimen/target_cancel</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+    <style name="DuduButton.Floating" parent="DuduButton">
+        <item name="android:minHeight">@dimen/target_min</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:paddingHorizontal">@dimen/space_row</item>
+        <item name="android:paddingVertical">10dp</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+    <style name="DuduButton.Utility" parent="DuduButton">
+        <item name="android:drawableStart">@drawable/ic_tune</item>
+        <item name="android:drawablePadding">@dimen/space_related</item>
+    </style>
+    <style name="Type.Counter" parent="Type.Distance">
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
     <style name="ActionTile">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">234dp</item>
+        <item name="android:minHeight">@dimen/tile_min</item>
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center</item>
         <item name="android:padding">16dp</item>
@@ -35,18 +53,179 @@
     </style>
     <style name="TileIllustration">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">144dp</item>
+        <item name="android:layout_height">@dimen/tile_art</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:importantForAccessibility">no</item>
     </style>
     <style name="TileTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginTop">@dimen/space_row</item>
         <item name="android:gravity">center</item>
         <item name="android:textSize">26sp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">@color/tile_ink</item>
         <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="Type" parent="android:style/TextAppearance.Material">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Headline" parent="Type">
+        <item name="android:textSize">30sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Body" parent="Type">
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/md_on_variant</item>
+    </style>
+    <style name="Type.Error" parent="Type">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_error</item>
+    </style>
+    <style name="Type.Display" parent="Type">
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Title" parent="Type">
+        <item name="android:textSize">26sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Section" parent="Type">
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Label" parent="Type">
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Action" parent="Type">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Message" parent="Type">
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Support" parent="Type">
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/md_on_variant</item>
+    </style>
+    <style name="Type.Small" parent="Type">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/md_on_variant</item>
+    </style>
+    <style name="Type.Caption" parent="Type">
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@color/md_on_variant</item>
+    </style>
+    <style name="Type.Street" parent="Type">
+        <item name="android:textSize">18.75sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Locality" parent="Type">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.Distance" parent="Type">
+        <item name="android:textSize">36sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_primary</item>
+    </style>
+    <style name="Type.Duration" parent="Type">
+        <item name="android:textSize">36sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/md_primary</item>
+    </style>
+    <style name="Type.Reading" parent="Type">
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">48sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="Type.ReadingCompact" parent="Type">
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textSize">28sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+    <style name="DuduButton" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_secondary</item>
+        <item name="android:textColor">@color/command_secondary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:minHeight">@dimen/target_command</item>
+        <item name="android:minWidth">@dimen/target_min</item>
+        <item name="android:paddingHorizontal">@dimen/space_section</item>
+        <item name="android:paddingVertical">@dimen/space_row</item>
+    </style>
+    <style name="DuduButton.Filled" parent="DuduButton">
+        <item name="android:background">@drawable/button_primary</item>
+        <item name="android:textColor">@color/command_primary</item>
+    </style>
+    <style name="DuduButton.Text" parent="DuduButton">
+        <item name="android:background">@drawable/button_text</item>
+        <item name="android:textColor">@color/command_text</item>
+    </style>
+    <style name="Form" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:background">@drawable/sheet</item>
+        <item name="android:padding">@dimen/space_section</item>
+    </style>
+    <style name="FormTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAppearance">@style/Type.Headline</item>
+    </style>
+    <style name="FormCopy" parent="FormTitle">
+        <item name="android:layout_marginTop">@dimen/space_related</item>
+        <item name="android:textAppearance">@style/Type.Body</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+    <style name="SecureField" parent="android:style/Widget.Material.EditText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_section</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:paddingHorizontal">@dimen/space_panel</item>
+        <item name="android:paddingVertical">@dimen/space_row</item>
+        <item name="android:background">@drawable/field</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColorHint">@color/md_on_variant</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+    <style name="FormSave" parent="DuduButton.Filled">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_section</item>
+    </style>
+    <style name="FormReturn" parent="DuduButton.Text">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_related</item>
     </style>
 </resources>

@@ -3,7 +3,7 @@
     android:width="20dp" android:height="20dp"
     android:viewportWidth="24" android:viewportHeight="24">
     <path
-        android:pathData="M8,4 L8,9 M16,4 L16,9 M6,9 L18,9 L18,11 C18,14.5 15.5,17 12,17 L12,21 M8,12 C8,14.5 9.5,17 12,17 M3,3 L21,21"
-        android:strokeColor="#FFFFFF" android:strokeWidth="2"
+        android:pathData="M3,3 L21,21 M2,8.5 Q3.5,7.1 5.2,6.3 M9.5,4.4 Q16,2.9 22,8.5 M5.3,12 Q7.1,10.4 9,9.8 M14.5,9.6 Q16.7,10.1 18.7,12 M8.7,15.5 Q10.8,13.5 14,14.7 M12,19 V19.3"
+        android:strokeColor="@color/md_on_surface" android:strokeWidth="2.2"
         android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

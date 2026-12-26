@@ -10,4 +10,19 @@
     <dimen name="action_detail_gap">8dp</dimen>
     <dimen name="action_cancel_gap">12dp</dimen>
     <dimen name="action_buttons_gap">16dp</dimen>
+    <dimen name="space_related">8dp</dimen>
+    <dimen name="space_row">12dp</dimen>
+    <dimen name="space_panel">16dp</dimen>
+    <dimen name="space_section">24dp</dimen>
+    <dimen name="space_page">32dp</dimen>
+    <dimen name="shape_field">12dp</dimen>
+    <dimen name="shape_panel">16dp</dimen>
+    <dimen name="shape_sheet">28dp</dimen>
+    <dimen name="shape_pill">100dp</dimen>
+    <dimen name="target_min">48dp</dimen>
+    <dimen name="target_command">56dp</dimen>
+    <dimen name="target_cancel">76dp</dimen>
+    <dimen name="tile_min">234dp</dimen>
+    <dimen name="tile_art">144dp</dimen>
+    <dimen name="tile_art_inline">64dp</dimen>
 </resources>

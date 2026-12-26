@@ -1,3 +1,4 @@
+import { Recovery } from "./material";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { apiAdapter } from "./api";
@@ -15,12 +16,10 @@ async function start() {
     const config: RuntimeConfig = await response.json();
     if (!config.deviceId) {
       root.render(
-        <div className="configuration">
-          <h1>Routebook</h1>
-          <h2>Oczekiwanie na połączenie radia</h2>
-          <p>Historia pojawi się po zainstalowaniu i skonfigurowaniu aplikacji na radiu.</p>
-          <button onClick={() => location.reload()}>Odśwież</button>
-        </div>,
+        <Recovery
+          waiting
+          message="Historia pojawi się po zainstalowaniu i skonfigurowaniu aplikacji na radiu."
+        />,
       );
       return;
     }
@@ -33,7 +32,9 @@ async function start() {
         "Brak konfiguracji urządzenia. Uzupełnij prywatną konfigurację Routebook.",
       );
     let adapter;
-    if (config.mode === "synthetic") {
+    if (import.meta.env.PROD && config.mode === "synthetic")
+      throw Error("Nieobsługiwany tryb uruchomienia.");
+    if (import.meta.env.DEV && config.mode === "synthetic") {
       const r = await fetch("/synthetic-fixtures.json");
       if (!r.ok) throw Error("Fixtures są niedostępne.");
       const fixtures: FixtureFile = await r.json();
@@ -44,16 +45,11 @@ async function start() {
     root.render(<App adapter={adapter} config={config} />);
   } catch (e) {
     root.render(
-      <div className="configuration">
-        <h1>Routebook</h1>
-        <h2>Konfiguracja wymaga uzupełnienia</h2>
-        <p>
-          {e instanceof Error
-            ? e.message
-            : "Nie udało się uruchomić aplikacji."}
-        </p>
-        <button onClick={() => location.reload()}>Spróbuj ponownie</button>
-      </div>,
+      <Recovery
+        message={
+          e instanceof Error ? e.message : "Nie udało się uruchomić aplikacji."
+        }
+      />,
     );
   }
 }

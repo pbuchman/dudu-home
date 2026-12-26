@@ -1,26 +1,11 @@
+import { MapFrame, Action } from "./material";
+import { MapIcon } from "./icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MapLibreMap, GeoJSONSource } from "maplibre-gl";
 import type { RuntimeConfig, Point, ClockState } from "./types";
 import type { Geometry } from "./model";
 import { mapData } from "./map-data";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-export function MapIcon() {
-  return (
-    <svg
-      width="92"
-      height="92"
-      viewBox="0 0 64 64"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="3.5"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M9 17 24 9l17 9 14-8v38l-14 8-17-9-15 8Z" />
-      <path d="M24 9v38M41 18v38" />
-    </svg>
-  );
-}
 export default function MapView({
   config,
   parts,
@@ -102,6 +87,10 @@ export default function MapView({
           m.on("load", () => {
             if (cancelled) return;
             clearTimeout(timeout);
+            const palette = getComputedStyle(document.documentElement);
+            const color = (
+              key: "route" | "stop" | "history" | "halo" | "stale",
+            ) => palette.getPropertyValue("--map-" + key).trim();
             m.addSource("track", { type: "geojson", data: dataRef.current });
             m.addLayer({
               id: "route",
@@ -112,7 +101,7 @@ export default function MapView({
                 ["get", "kind"],
                 ["literal", ["route", "boundary"]],
               ],
-              paint: { "line-color": "#118b87", "line-width": 4 },
+              paint: { "line-color": color("route"), "line-width": 4 },
             });
             m.addLayer({
               id: "observations",
@@ -121,8 +110,8 @@ export default function MapView({
               filter: ["==", ["get", "kind"], "observation"],
               paint: {
                 "circle-radius": 4,
-                "circle-color": "#118b87",
-                "circle-stroke-color": "white",
+                "circle-color": color("route"),
+                "circle-stroke-color": color("halo"),
                 "circle-stroke-width": 2,
               },
             });
@@ -133,8 +122,8 @@ export default function MapView({
               filter: ["==", ["get", "kind"], "stop"],
               paint: {
                 "circle-radius": 8,
-                "circle-color": "white",
-                "circle-stroke-color": "#d9910c",
+                "circle-color": color("halo"),
+                "circle-stroke-color": color("stop"),
                 "circle-stroke-width": 3,
               },
             });
@@ -148,10 +137,10 @@ export default function MapView({
                 "circle-color": [
                   "case",
                   ["==", ["get", "state"], "fresh"],
-                  "#118b87",
-                  "#8b97a7",
+                  color("route"),
+                  color("stale"),
                 ],
-                "circle-stroke-color": "white",
+                "circle-stroke-color": color("halo"),
                 "circle-stroke-width": 3,
               },
             });
@@ -162,8 +151,8 @@ export default function MapView({
               filter: ["==", ["get", "kind"], "historical"],
               paint: {
                 "circle-radius": 11,
-                "circle-color": "#7156b8",
-                "circle-stroke-color": "white",
+                "circle-color": color("history"),
+                "circle-stroke-color": color("halo"),
                 "circle-stroke-width": 4,
               },
             });
@@ -216,7 +205,7 @@ export default function MapView({
     );
   }, [state, selectionKey, Object.keys(parts).length]);
   return (
-    <div className="map-frame" aria-label="Mapa obserwacji GPS">
+    <MapFrame>
       <div className="map-canvas" ref={container} />
       {state === "ready" ? (
         <a
@@ -234,7 +223,7 @@ export default function MapView({
         </a>
       ) : null}
       {state !== "ready" ? (
-        <div className="map-state" role="status">
+        <div className="map-state" role="status" tabIndex={0}>
           <MapIcon />
           <h2>{state === "loading" ? "Ładowanie mapy" : "Mapa niedostępna"}</h2>
           <p>
@@ -247,12 +236,12 @@ export default function MapView({
             Podsumowanie pozostaje dostępne.
           </p>
           {state === "error" ? (
-            <button onClick={() => setRetry((n) => n + 1)}>
+            <Action intent="retry" onClick={() => setRetry((n) => n + 1)}>
               Spróbuj ponownie
-            </button>
+            </Action>
           ) : null}
         </div>
       ) : null}
-    </div>
+    </MapFrame>
   );
 }

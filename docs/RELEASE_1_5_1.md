@@ -31,7 +31,7 @@ MIT. The APK, signing key, private configuration, maps and operational records s
 
 ## Evidence
 
-The [current gallery](UI_GALLERY.md#current-151-gallery) shows the standard 1.5.1 menu and
+The [current gallery](UI_GALLERY.md#151-gallery) shows the standard 1.5.1 menu and
 location views on an emulator. The running and completed speed captures come from a separately
 identified loopback TLS fixture app. The [verification ledger](VERIFICATION.md) records
 release checks and their scope, with code-36 and code-37 candidate evidence retained separately.

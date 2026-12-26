@@ -1,3 +1,4 @@
+import { Disclosure, TimeMetric } from "./material";
 import type { RecordedMetric } from "./recorded-time";
 import { recordedTime } from "./recorded-time";
 
@@ -54,8 +55,7 @@ export function CorrectionBreakdown({
   observed?: boolean;
 }) {
   return (
-    <details className="correction-detail">
-      <summary>Zapis GPS i korekta</summary>
+    <Disclosure kind="correction" label="Zapis GPS i korekta">
       <dl>
         <div>
           <dt>Zapis GPS (surowy)</dt>
@@ -84,7 +84,7 @@ export function CorrectionBreakdown({
         Zapis GPS nie potwierdza obecności w samochodzie. Ręczny licznik radia
         jest niezależny.
       </p>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -97,13 +97,9 @@ export function InCarTime({
 }) {
   return (
     <div className="in-car-time">
-      <dl className="recorded-metric">
-        <dt>Czas w samochodzie</dt>
-        <dd>
-          <InCarValue value={value} observed={observed} />
-        </dd>
-        <dd className="recorded-explanation">{correctionLabel(value)}</dd>
-      </dl>
+      <TimeMetric description={correctionLabel(value)}>
+        <InCarValue value={value} observed={observed} />
+      </TimeMetric>
       <CorrectionBreakdown value={value} observed={observed} />
     </div>
   );

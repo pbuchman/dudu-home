@@ -22,11 +22,16 @@ public final class TripActivity extends Activity {
     private Button primary, reset, overlayToggle;
     private TripOverlayPreferences overlayPreferences;
     private AlertDialog resetDialog;
+    private boolean missingPermissions;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() { public void run() { render(controller.snapshot()); handler.postDelayed(this, 500); } };
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_trip);
+        MaterialUi.safeArea(findViewById(R.id.trip_root));
+        MaterialUi.header(findViewById(R.id.trip_header), findViewById(R.id.trip_back),
+                getResources().getConfiguration().screenWidthDp < 600);
+        MaterialUi.actions(findViewById(R.id.trip_commands));
         controller=TripController.get(this);
         overlayPreferences=new TripOverlayPreferences(this);
         overlayToggle=findViewById(R.id.trip_overlay_toggle);
@@ -36,13 +41,18 @@ public final class TripActivity extends Activity {
             render(controller.snapshot());
         });
         locality=findViewById(R.id.trip_locality); street=findViewById(R.id.trip_street);
+        MaterialUi.heading(locality);
         distance=findViewById(R.id.trip_distance); status=findViewById(R.id.trip_status);
         duration=findViewById(R.id.trip_time); durationLabel=findViewById(R.id.trip_time_label);
         primary=findViewById(R.id.trip_primary); reset=findViewById(R.id.trip_reset);
         findViewById(R.id.trip_back).setOnClickListener(v -> finish());
         primary.setOnClickListener(v -> {
             String current=controller.snapshot().state();
-            if(!current.equals("ACTIVE") && !HomeMonitorService.ready(this)) { status.setText(R.string.trip_permissions); return; }
+            missingPermissions = !current.equals("ACTIVE") && !HomeMonitorService.ready(this);
+            if (missingPermissions) {
+                status.setText(R.string.trip_permissions);
+                return;
+            }
             controller.command(current.equals("ACTIVE") ? "PAUSE" : "START");
             HomeMonitorService.ensureStarted(this);
         });
@@ -68,9 +78,12 @@ public final class TripActivity extends Activity {
         primary.setText(state.active() ? "Pauza" : "Start");
         primary.setEnabled(state.loaded() && state.error().isEmpty());
         reset.setEnabled(state.loaded() && state.error().isEmpty());
-        status.setText(!state.error().isEmpty() ? state.error() : !state.loaded() ? "Odczytywanie sesji…"
+        if (missingPermissions && (state.active() || HomeMonitorService.ready(this))) missingPermissions = false;
+        String message = !state.error().isEmpty() ? state.error() : !state.loaded() ? "Odczytywanie sesji…"
+                : missingPermissions ? getString(R.string.trip_permissions)
                 : state.state().equals("PAUSED") ? "Pomiar wstrzymany"
-                : state.active() ? "Czas i dystans są liczone również w tle" : "Pomiar wstrzymany");
+                : state.active() ? "Czas i dystans są liczone również w tle" : "Pomiar wstrzymany";
+        if (!message.contentEquals(status.getText())) status.setText(message);
     }
     @Override public void onResume() { super.onResume(); visible=true; handler.post(tick); }
     @Override public void onPause() { visible=false;controller.presented("trip_full",false,controller.snapshot(),"",""); handler.removeCallbacks(tick); super.onPause(); }

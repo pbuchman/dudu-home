@@ -1,3 +1,10 @@
+import {
+  History,
+  TimeMetric,
+  MonthBar,
+  Disclosure,
+  Feedback,
+} from "./material";
 import type { Day, Range } from "./types";
 import type { Geometry } from "./model";
 import { km, time, partialMonth, observationGaps } from "./model";
@@ -26,8 +33,7 @@ export function Summary({
     ? range.days.reduce((n, d) => n + d.point_count, 0)
     : day?.point_count;
   return (
-    <aside className="summary" aria-label="Podsumowanie historii">
-      <h1>{range ? "Wybrany zakres" : "Twój dzień"}</h1>
+    <History range={!!range}>
       <div className="metrics">
         <div>
           <strong>
@@ -45,16 +51,9 @@ export function Summary({
         </div>
       </div>
       {loading || error || !value ? (
-        <dl className="recorded-metric">
-          <dt>Czas w samochodzie</dt>
-          <dd>
-            {loading
-              ? "Pobieranie…"
-              : error
-                ? "Błąd pobierania"
-                : "Niedostępne"}
-          </dd>
-        </dl>
+        <TimeMetric>
+          {loading ? "Pobieranie…" : error ? "Błąd pobierania" : "Niedostępne"}
+        </TimeMetric>
       ) : (
         <InCarTime value={value} observed={observations !== 0} />
       )}
@@ -111,15 +110,15 @@ export function Summary({
         </>
       ) : null}
       {day && day.point_count === 0 ? (
-        <p className="notice">
+        <Feedback kind="info">
           Brak danych dla tego dnia. Brak pomiarów nie potwierdza postoju.
-        </p>
+        </Feedback>
       ) : null}
       <p className="summary-note">
         Postoje obejmują tylko obserwowany przedział. Przerwy GPS nie są
         postojami.
       </p>
-    </aside>
+    </History>
   );
 }
 export function MonthlyChart({ range }: { range: Range }) {
@@ -152,20 +151,14 @@ export function MonthlyChart({ range }: { range: Range }) {
                 )}
               />
             </div>
-            <div className="bar-track" aria-hidden="true">
-              <div
-                className="bar"
-                style={{ width: `${(m.meters / max) * 100}%` }}
-              />
-            </div>
+            <MonthBar fraction={m.meters / max} />
             {partialMonth(m.month, range.from, range.to) ? (
               <small>Część miesiąca w wybranym zakresie</small>
             ) : null}
           </div>
         ))}
       </div>
-      <details>
-        <summary>Dane dzienne ({range.days.length})</summary>
+      <Disclosure kind="days" label={`Dane dzienne (${range.days.length})`}>
         <div
           className="table-scroll"
           role="region"
@@ -205,7 +198,7 @@ export function MonthlyChart({ range }: { range: Range }) {
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
     </section>
   );
 }

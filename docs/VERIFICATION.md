@@ -1,5 +1,66 @@
 # Verification ledger
 
+## Material 3 / 1.6.0, code 40
+
+The baseline is e88712b, with additional emulator-only instrumentation for matching
+captures. Both platforms used invented fixtures. The [gallery](UI_GALLERY.md)
+documents separate standard and loopback builds.
+
+| Measurement | Before | After |
+| --- | --- | --- |
+| Radio home at 2000 × 1200, 240 dpi | 4 actions and 4 shortcuts | 4 actions and 4 shortcuts |
+| Gate Save button | 220 × 52 dp | 552 × 56 dp |
+| Gate Save, reopen via Settings, Cancel | 1, 2, 1 activations | 1, 2, 1 activations |
+| Internet result and long chooser | 3 readings, 12 destinations | 3 readings, 12 destinations |
+| Routebook day to diary, existing place edit, submit | 1, 1, 1 activations | 1, 1, 1 activations |
+| Desktop diary measures and day stop visible | 7 and 1 | 7 and 1 |
+| Smallest app control across 40 browser states | 28 CSS px | 44 CSS px |
+| States with serious axe findings | 32 of 40 | 0 of 40 |
+
+The Android pilot exercised invalid input twice, real save and return. The first
+compact run exposed partially hidden inline cancellation after a scrolled
+chooser. The shared banner now reveals the newly available action. The final
+instrumentation opens the actual Settings list, verifies secure windows before
+allowing synthetic empty previews, edits and cancels, checks unchanged storage
+and opens the actual location and attribution explanations. Some other states
+use presentation fixtures, including an action error, media explanation, reset
+confirmation and offline readings. These do not contact a vendor.
+
+The final matrix uses 27 frames and app-owned accessibility trees per profile.
+At 800 × 480 with 160% type, inline photos now leave each action label on
+one line. The narrow layout scrolls to the remaining rows. At radio size
+and normal type both full rows stay visible.
+
+The native inventory checks 27 surfaces and boundaries, four layouts and 18
+source owners. Gradle validates the merged manifest. Negative checks cover
+input privacy, interaction wiring, target sizes, state selectors and contrast
+including the translucent card over white. The standard emulator suite and
+compact marquee check passed on API 36. A rounding regression in fractional
+street type was caught by the existing 18.75 sp assertion. Reading the exact
+dimension from the style preserves both rows at user font scale.
+
+The web pilot exercised the diary, selection, cancel, removal dismissal,
+conflict, refresh and return. Early checks found a keyboard-inaccessible
+scrollable map message and undersized startup controls. The final comparison
+used Chrome 159 on macOS, 1586 × 992 and 320 × 640 with 200% root text,
+light and dark, ten states each. The 21-journey guard, 29 UI unit tests and
+42 browser tests passed. Focused repeats covered the final evidence capture
+and two production bundle checks used synthetic APIs. Provider controls and
+chart geometry are outside the app button minimum.
+
+Two independent readers received separate copies without conversation history.
+Each built an isolated trip archive with two periods and a count, then renamed
+the second period and added recording quality. The same Dashboard, IDs and
+quality role produced identical code and 12 matching PNG and accessibility
+tree pairs per stage, including the final shared components. The runner checks
+initial state, Tab and Space, return and reload in two schemes and two sizes.
+Both identified PlaceRemoval as the warning owner. Keep the runner named
+run-example.mjs so the module resolver selects example.tsx for the view.
+
+The tests do not establish TalkBack performance, physical radio installation,
+actual map service availability, live calls, robot state, driving, firmware
+or wake behavior. Retain the earlier hardware evidence with its own build.
+
 ## Navigation import and saved screen state (source maintenance)
 
 NavigationImportChecks uses the actual MainActivity admission predicate, a controlled read
@@ -87,7 +148,7 @@ checks; they do not add radio, natural-departure or firmware evidence to code 38
   assertions. Its diagnostic polling retries transient file-read failures during owner-only
   journal permission updates. Host tests for the detector, diagnostics, map index, installer and
   Routebook contract passed, as did the 36 Routebook browser tests.
-- Seven reviewed [gallery captures](UI_GALLERY.md#current-151-gallery) record code38 in the
+- Seven reviewed [gallery captures](UI_GALLERY.md#151-gallery) record code38 in the
   Polish locale. The standard APK and the separate emulator HTTPS fixture have individual
   digests in the [capture manifest](images/1.5.1/manifest.json). The release page links
   the GitHub Actions runs for the pull request, merged revision and tag.

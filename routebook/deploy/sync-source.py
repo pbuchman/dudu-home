@@ -3,9 +3,11 @@
 from pathlib import Path
 import argparse, hashlib, json, shutil, subprocess, tempfile
 parser=argparse.ArgumentParser()
-parser.add_argument("--host",required=True)
+mode = parser.add_mutually_exclusive_group(required=True)
+mode.add_argument("--host")
+mode.add_argument("--manifest-only", action="store_true", help="print the source manifest SHA-256 without transferring anything")
 args=parser.parse_args()
-if not args.host or args.host.startswith("-") or not all(c.isalnum() or c in "._-@" for c in args.host): parser.error("invalid SSH host alias")
+if not args.manifest_only and (not args.host or args.host.startswith("-") or not all(c.isalnum() or c in "._-@" for c in args.host)): parser.error("invalid SSH host alias")
 root=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='routebook-source-') as tmp:
     target=Path(tmp)
@@ -29,7 +31,11 @@ with tempfile.TemporaryDirectory(prefix='routebook-source-') as tmp:
     (target/'docs').mkdir()
     shutil.copy2(root/'docs/HOME_DEV.md',target/'docs/HOME_DEV.md')
     manifest={str(path.relative_to(target)):hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(target.rglob('*')) if path.is_file()}
-    (target/'deploy/source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    payload = (json.dumps(manifest, indent=2) + '\n').encode()
+    if args.manifest_only:
+        print(hashlib.sha256(payload).hexdigest())
+        raise SystemExit(0)
+    (target/'deploy/source-manifest.json').write_bytes(payload)
     subprocess.run(['ssh',args.host,'mkdir -p ~/personal/routebook'],check=True)
     subprocess.run(['rsync','-a','--checksum',str(target)+'/', args.host+':personal/routebook/'],check=True)
     print(f'Sent {len(manifest)} reviewed files and checksum manifest; no delete, secrets, APK or private GPS.')

@@ -1,5 +1,14 @@
 # Combined source delivery
 
+## 1.6.0 combined source and separate installations
+
+Use [the current source notes](RELEASE_1_6_0.md) and the [verification ledger](VERIFICATION.md).
+The [web-only procedure](../routebook/docs/HOME_DEV.md) can replace the console independently.
+Keep the collector, GPS archive and binding intact. Use [the guarded updater](OPERATIONS.md)
+only after independently identifying the installed version and any local behavior changes.
+No pairing or firmware changes are part of the design update.
+
+
 ## 1.5.1 / code 38
 
 The Android update includes the accepted preview and a revised location card. See the

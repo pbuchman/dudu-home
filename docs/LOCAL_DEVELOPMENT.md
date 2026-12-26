@@ -1,5 +1,14 @@
 # Development handoff
 
+## 1.6.0 / code 40
+
+Start UI changes with [Material 3](MATERIAL.md) and its per-platform inventories.
+The root Gradle check includes checkMaterial. For the browser, run npm test after
+the build and use [the isolated demo](../routebook/ui/MATERIAL.md) for synthetic
+Playwright evidence. See [gallery](UI_GALLERY.md) for API 36 release reproduction.
+The historical sections below refer to their respective revisions.
+
+
 ## 1.5.1 / code 38
 
 Build and test with JDK 17 and SDK 36. The release combines first-fix motion, private startup

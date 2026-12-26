@@ -3,15 +3,12 @@ package com.pbuchman.duduhome.ui;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.os.Build;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.TextAppearanceSpan;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -20,21 +17,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.pbuchman.duduhome.R;
 import com.pbuchman.duduhome.speed.SpeedConnection;
+import com.pbuchman.duduhome.ui.MaterialUi.Command;
 import java.text.NumberFormat;
 import java.util.Locale;
 
 // Constructed programmatically with its button callbacks.
 @SuppressLint("ViewConstructor")
 final class SpeedTestView extends FrameLayout {
-    private static final int LIGHT = 0xfff4f7fc;
-    private static final int MUTED = 0xffb4c2d2;
-    private static final int SKY = 0xffbddaf4;
-    private static final int TEAL = 0xff84d3c1;
-    private static final int INK = 0xff172b36;
-    private static final int RAISED = 0xff1c3042;
-    private static final int SEGMENT = 0xff34495b;
-    private static final int DIVIDER = 0xff425465;
-    private static final int EMPTY = 0xff96a8b8;
     private static final int MATCH = LayoutParams.MATCH_PARENT;
     private static final int WRAP = LayoutParams.WRAP_CONTENT;
     private static final int NONE = 0;
@@ -42,6 +31,7 @@ final class SpeedTestView extends FrameLayout {
     private final NumberFormat speedFormat = NumberFormat.getNumberInstance(Locale.forLanguageTag("pl"));
     private final NumberFormat pingFormat = NumberFormat.getIntegerInstance(Locale.forLanguageTag("pl"));
     private final boolean narrow;
+    private final boolean stacked;
     private final boolean compact;
     private final View[] segments = new View[4];
     private final Metric download;
@@ -61,32 +51,30 @@ final class SpeedTestView extends FrameLayout {
 
     SpeedTestView(Context context, Runnable onCancel, Runnable onRetry, Runnable onBack) {
         super(context);
-        int width = getResources().getConfiguration().screenWidthDp;
-        compact = width < 580;
-        narrow = width < 430;
-        int inset = dp(compact ? 16 : 26);
+        var config = getResources().getConfiguration();
+        int width = config.screenWidthDp;
+        // The dashboard is capped at 820dp. A wide radio with enlarged text can
+        // still need the same vertical metric layout as a split window.
+        float readingWidth = Math.min(width, 880) / Math.max(1f, config.fontScale);
+        compact = readingWidth < 660;
+        narrow = readingWidth < 430;
+        stacked = readingWidth < 300;
+        int inset = space(compact ? R.dimen.space_panel : R.dimen.space_section);
         speedFormat.setMinimumFractionDigits(1);
         speedFormat.setMaximumFractionDigits(1);
-        setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff111e2b, 0xff172c3a}));
-        setOnApplyWindowInsetsListener((view, insets) -> {
-            if (Build.VERSION.SDK_INT >= 35) {
-                var safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
-            }
-            return insets;
-        });
+        setBackgroundResource(R.drawable.background_gradient);
+        MaterialUi.safeArea(this);
 
         ScrollView scroll = new ScrollView(context);
         scroll.setFillViewport(true);
         addView(scroll, new LayoutParams(MATCH, MATCH));
         FrameLayout holder = new FrameLayout(context);
-        holder.setPadding(inset, inset, inset, inset);
+        int gutter = Math.max(inset, dp(width - 820) / 2);
+        holder.setPadding(gutter, inset, gutter, inset);
         scroll.addView(holder, new ScrollView.LayoutParams(MATCH, WRAP));
 
         LinearLayout content = column();
-        int contentWidth = width > 880 ? dp(820) : MATCH;
-        holder.addView(content, new LayoutParams(contentWidth, WRAP, Gravity.CENTER));
+        holder.addView(content, new LayoutParams(MATCH, WRAP, Gravity.CENTER));
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -96,38 +84,43 @@ final class SpeedTestView extends FrameLayout {
         header.addView(brand, narrow ? new LinearLayout.LayoutParams(MATCH, WRAP)
                 : new LinearLayout.LayoutParams(0, WRAP, 1f));
         ImageView gauge = new ImageView(context);
-        showIcon(gauge, R.drawable.speed_screen_heading_gauge, INK, SKY, compact ? 34 : 40, 11);
-        brand.addView(gauge, new LinearLayout.LayoutParams(dp(compact ? 34 : 40), dp(compact ? 34 : 40)));
-        TextView title = label(compact ? 23 : 30, LIGHT, true);
+        gauge.setImageResource(R.drawable.art_speed);
+        gauge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int gaugeSize = dp(compact ? 40 : 56);
+        brand.addView(gauge, new LinearLayout.LayoutParams(gaugeSize, gaugeSize));
+        TextView title = label(compact ? R.style.Type_Section : R.style.Type_Headline);
         title.setText(R.string.speed_title);
-        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
-        spaceLeft(brand, title, 10);
+        MaterialUi.heading(title);
+        spaceLeft(brand, title, 12);
         LinearLayout connection = row();
         addSpaced(header, connection, WRAP, narrow ? 8 : 0);
         networkIcon = new ImageView(context);
         networkIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         connection.addView(networkIcon, new LinearLayout.LayoutParams(dp(18), dp(18)));
-        network = label(compact ? 13 : 16, MUTED, false);
+        network = label(compact ? R.style.Type_Small : R.style.Type_Support);
         network.setId(R.id.speed_network);
         spaceLeft(connection, network, 6);
 
         readings = column();
-        addSpaced(content, readings, MATCH, compact ? 18 : 26);
-        LinearLayout status = row();
+        addSpaced(content, readings, MATCH, compact ? 16 : 24);
+        LinearLayout status = narrow ? column() : row();
         readings.addView(status, new LinearLayout.LayoutParams(MATCH, WRAP));
-        stage = label(compact ? 19 : 25, LIGHT, true);
+        stage = label(compact ? R.style.Type_Label : R.style.Type_Title);
         stage.setId(R.id.speed_stage);
         stage.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
-        status.addView(stage, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        TextView provider = label(compact ? 12 : 14, MUTED, false);
+        status.addView(stage, narrow ? new LinearLayout.LayoutParams(MATCH, WRAP)
+                : new LinearLayout.LayoutParams(0, WRAP, 1f));
+        TextView provider = label(compact ? R.style.Type_Caption : R.style.Type_Small);
         provider.setText(R.string.speed_provider);
-        spaceLeft(status, provider, 8);
+        if (narrow) addSpaced(status, provider, WRAP, 4);
+        else spaceLeft(status, provider, 8);
 
         LinearLayout timeline = row();
-        addSpaced(readings, timeline, MATCH, 10);
+        addSpaced(readings, timeline, MATCH, 12);
         timeline.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         for (int i = 0; i < segments.length; i++) {
             segments[i] = new View(context);
+            segments[i].setBackgroundResource(R.drawable.panel);
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(4), 1f);
             size.setMarginStart(i == 0 ? 0 : dp(6));
             timeline.addView(segments[i], size);
@@ -135,8 +128,8 @@ final class SpeedTestView extends FrameLayout {
 
         LinearLayout table = new LinearLayout(context);
         table.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        table.setBackground(shape(RAISED, 0, 16));
-        int tablePadding = dp(compact ? 13 : 22);
+        table.setBackgroundResource(R.drawable.panel);
+        int tablePadding = inset;
         table.setPadding(narrow ? tablePadding : 0, narrow ? 0 : tablePadding,
                 narrow ? tablePadding : 0, narrow ? 0 : tablePadding);
         addSpaced(readings, table, MATCH, 16);
@@ -149,33 +142,37 @@ final class SpeedTestView extends FrameLayout {
         ping = metric(table, R.string.speed_ping, R.drawable.speed_screen_ping,
                 R.id.speed_ping_value, R.string.speed_ms);
 
-        error = row();
-        error.setBackground(shape(RAISED, 0, 16));
+        error = stacked ? column() : row();
+        error.setBackgroundResource(R.drawable.panel);
         error.setPadding(tablePadding, tablePadding, tablePadding, tablePadding);
         error.setMinimumHeight(dp(compact ? 116 : 148));
-        addSpaced(content, error, MATCH, compact ? 18 : 26);
+        addSpaced(content, error, MATCH, compact ? 16 : 24);
         errorIcon = new ImageView(context);
-        int errorIconSize = dp(narrow ? 40 : 52);
+        errorIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int errorIconSize = dp(narrow ? 32 : 40);
         error.addView(errorIcon, new LinearLayout.LayoutParams(errorIconSize, errorIconSize));
         LinearLayout errorText = column();
-        LinearLayout.LayoutParams errorTextSize = new LinearLayout.LayoutParams(0, WRAP, 1f);
-        errorTextSize.setMarginStart(dp(compact ? 12 : 20));
+        LinearLayout.LayoutParams errorTextSize = stacked ? new LinearLayout.LayoutParams(MATCH, WRAP)
+                : new LinearLayout.LayoutParams(0, WRAP, 1f);
+        if (stacked) errorTextSize.topMargin = space(R.dimen.space_related);
+        else errorTextSize.setMarginStart(space(R.dimen.space_panel));
         error.addView(errorText, errorTextSize);
-        errorTitle = label(compact ? 20 : 26, LIGHT, true);
+        errorTitle = label(compact ? R.style.Type_Label : R.style.Type_Title);
         errorTitle.setId(R.id.speed_error_title);
         errorTitle.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         errorText.addView(errorTitle, new LinearLayout.LayoutParams(MATCH, WRAP));
-        errorCopy = label(compact ? 14 : 17, MUTED, false);
+        errorCopy = label(compact ? R.style.Type_Small : R.style.Type_Body);
         errorCopy.setId(R.id.speed_error_copy);
         addSpaced(errorText, errorCopy, MATCH, 8);
 
         LinearLayout footer = new LinearLayout(context);
-        footer.setOrientation(narrow && width < 360 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        footer.setOrientation(readingWidth < 540 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         addSpaced(content, footer, MATCH, 16);
         cancel = button(footer, R.id.speed_cancel, R.string.speed_cancel, R.drawable.speed_screen_close, 0, onCancel);
         retry = button(footer, R.id.speed_retry, R.string.speed_retry, R.drawable.speed_screen_retry, 0, onRetry);
         back = button(footer, R.id.speed_back, R.string.speed_back, R.drawable.speed_screen_back, 8, onBack);
+        styleCommand(cancel, Command.TEXT);
         running();
     }
 
@@ -190,11 +187,12 @@ final class SpeedTestView extends FrameLayout {
         networkIcon.setVisibility(icon == NONE ? GONE : VISIBLE);
         if (icon != NONE) {
             networkIcon.setImageResource(icon);
-            networkIcon.setImageTintList(ColorStateList.valueOf(SKY));
+            networkIcon.setImageTintList(ColorStateList.valueOf(color(R.color.md_instrument)));
         }
     }
 
     void running() {
+        boolean wasFocused = retry.hasFocus() || back.hasFocus();
         readings.setVisibility(VISIBLE);
         error.setVisibility(GONE);
         cancel.setVisibility(VISIBLE);
@@ -202,6 +200,7 @@ final class SpeedTestView extends FrameLayout {
         back.setVisibility(GONE);
         metrics(null, null, null);
         stage(0);
+        if (wasFocused) cancel.requestFocus();
     }
 
     void stage(int current) {
@@ -214,7 +213,9 @@ final class SpeedTestView extends FrameLayout {
         };
         if (!getResources().getText(text).equals(stage.getText())) stage.setText(text);
         for (int i = 0; i < segments.length; i++) {
-            segments[i].setBackground(shape(i < current ? TEAL : i == current ? SKY : SEGMENT, 0, 4));
+            int tone = i < current ? R.color.md_primary
+                    : i == current ? R.color.md_instrument : R.color.md_outline_variant;
+            segments[i].setBackgroundTintList(ColorStateList.valueOf(color(tone)));
         }
         recolor(download, current == 2);
         recolor(upload, current == 3);
@@ -237,8 +238,13 @@ final class SpeedTestView extends FrameLayout {
         error.setVisibility(VISIBLE);
         errorTitle.setText(title);
         errorCopy.setText(copy);
-        showIcon(errorIcon, ready ? R.drawable.speed_screen_ready : R.drawable.speed_screen_offline,
-                ready ? TEAL : 0xfff2d3a8, ready ? 0xff25463f : 0xff493c33, narrow ? 40 : 52, 28);
+        int ink = color(ready ? R.color.md_on_primary_container : R.color.md_on_error_container);
+        int surface = color(ready ? R.color.md_primary_container : R.color.md_error_container);
+        error.setBackgroundTintList(ColorStateList.valueOf(surface));
+        errorTitle.setTextColor(ink);
+        errorCopy.setTextColor(ink);
+        errorIcon.setImageResource(ready ? R.drawable.speed_screen_ready : R.drawable.speed_screen_offline);
+        errorIcon.setImageTintList(ColorStateList.valueOf(ink));
         footer(true);
     }
 
@@ -248,58 +254,63 @@ final class SpeedTestView extends FrameLayout {
         retry.setVisibility(VISIBLE);
         back.setVisibility(VISIBLE);
         retry.setText(failed ? R.string.speed_retry : R.string.speed_repeat);
-        buttonColors(retry, failed);
-        buttonColors(back, !failed);
+        styleCommand(retry, failed ? Command.PRIMARY : Command.SECONDARY);
+        styleCommand(back, failed ? Command.SECONDARY : Command.PRIMARY);
         if (wasFocused) (failed ? retry : back).requestFocus();
     }
 
     private void renderMetric(Metric metric, String result) {
-        metric.value.setText(result == null ? getResources().getText(R.string.speed_empty) : result);
-        metric.value.setTextColor(result == null ? EMPTY : LIGHT);
+        // Keep units in the same accessible reading. Long figures can reflow
+        // instead of pushing a separate units view out of the metric column.
+        CharSequence digits = result == null ? getResources().getText(R.string.speed_empty) : result;
+        var reading = new SpannableStringBuilder(digits).append(' ');
+        int start = reading.length();
+        reading.append(getResources().getText(metric.unit));
+        reading.setSpan(metric.unitStyle, start, reading.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        metric.value.setText(reading);
+        metric.value.setTextColor(color(result == null ? R.color.md_on_variant : R.color.md_on_surface));
     }
 
     private void recolor(Metric metric, boolean active) {
-        int color = active ? TEAL : MUTED;
+        int color = color(active ? R.color.md_primary : R.color.md_on_variant);
         metric.label.setTextColor(color);
         Drawable[] icons = metric.label.getCompoundDrawablesRelative();
         if (icons[0] != null) icons[0].setTint(color);
     }
 
-    private record Metric(TextView label, TextView value) { }
+    private record Metric(TextView label, TextView value, int unit, TextAppearanceSpan unitStyle) { }
 
     private Metric metric(LinearLayout table, int name, int icon, int valueId, int unit) {
-        LinearLayout cell = new LinearLayout(getContext());
-        cell.setOrientation(narrow ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        cell.setGravity(narrow ? Gravity.CENTER_VERTICAL : Gravity.START);
-        cell.setPadding(narrow ? 0 : dp(compact ? 10 : 20), narrow ? dp(8) : 0,
-                narrow ? 0 : dp(compact ? 10 : 20), narrow ? dp(8) : 0);
+        boolean inline = narrow && !stacked;
+        LinearLayout cell = inline ? row() : column();
+        int horizontal = narrow ? 0 : space(compact ? R.dimen.space_row : R.dimen.space_panel);
+        int vertical = narrow ? space(R.dimen.space_related) : 0;
+        cell.setPadding(horizontal, vertical, horizontal, vertical);
         table.addView(cell, narrow ? new LinearLayout.LayoutParams(MATCH, WRAP)
                 : new LinearLayout.LayoutParams(0, WRAP, 1f));
 
-        TextView metricLabel = label(compact ? 14 : 18, MUTED, false);
+        TextView metricLabel = label(compact ? R.style.Type_Small : R.style.Type_Message);
         metricLabel.setText(name);
-        withIcon(metricLabel, icon, 17, MUTED);
-        cell.addView(metricLabel, narrow ? new LinearLayout.LayoutParams(0, WRAP, 1f)
-                : new LinearLayout.LayoutParams(WRAP, WRAP));
-        LinearLayout reading = row();
-        reading.setGravity(Gravity.BOTTOM);
-        addSpaced(cell, reading, WRAP, narrow ? 0 : 8);
-        TextView value = label(narrow ? 28 : compact ? 32 : 48, LIGHT, true);
+        metricLabel.setLabelFor(valueId);
+        withIcon(metricLabel, icon, color(R.color.md_on_variant));
+        cell.addView(metricLabel, inline ? new LinearLayout.LayoutParams(0, WRAP, 1f)
+                : new LinearLayout.LayoutParams(MATCH, WRAP));
+        TextView value = label(compact ? R.style.Type_ReadingCompact : R.style.Type_Reading);
         value.setId(valueId);
-        value.setFontFeatureSettings("tnum");
-        value.setLetterSpacing(-0.04f);
-        value.setMaxLines(1);
-        reading.addView(value, new LinearLayout.LayoutParams(WRAP, WRAP));
-        TextView units = label(compact ? 12 : 15, MUTED, false);
-        units.setText(unit);
-        units.setPadding(0, 0, 0, dp(3));
-        spaceLeft(reading, units, 6);
-        return new Metric(metricLabel, value);
+        if (inline) {
+            value.setGravity(Gravity.END);
+            cell.addView(value, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        } else {
+            addSpaced(cell, value, MATCH, stacked ? 4 : 8);
+        }
+        TextAppearanceSpan unitStyle = new TextAppearanceSpan(getContext(),
+                compact ? R.style.Type_Small : R.style.Type_Support);
+        return new Metric(metricLabel, value, unit, unitStyle);
     }
 
     private void divider(LinearLayout table) {
         View line = new View(getContext());
-        line.setBackgroundColor(DIVIDER);
+        line.setBackgroundColor(color(R.color.md_outline_variant));
         table.addView(line, new LinearLayout.LayoutParams(narrow ? MATCH : dp(1), narrow ? dp(1) : MATCH));
     }
 
@@ -308,13 +319,7 @@ final class SpeedTestView extends FrameLayout {
         button.setId(id);
         button.setTag(icon);
         button.setText(text);
-        button.setTextSize(compact ? 14 : 16);
-        button.setAllCaps(false);
-        button.setMinWidth(0);
-        button.setMinimumHeight(dp(48));
-        button.setPadding(dp(compact ? 10 : 15), dp(6), dp(compact ? 10 : 15), dp(6));
         button.setOnClickListener(view -> click.run());
-        buttonColors(button, false);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(WRAP, WRAP);
         if (parent.getOrientation() == LinearLayout.VERTICAL) size.topMargin = dp(margin);
         else size.setMarginStart(dp(margin));
@@ -322,46 +327,31 @@ final class SpeedTestView extends FrameLayout {
         return button;
     }
 
-    private void buttonColors(Button button, boolean primary) {
-        int tint = primary ? INK : LIGHT;
-        button.setTextColor(tint);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x36172b36 : 0x55bddaf4),
-                shape(primary ? SKY : 0xff203549, primary ? 0 : 0xff60758a, 12), null));
-        withIcon(button, (int) button.getTag(), 17, tint);
+    private void styleCommand(Button button, Command role) {
+        MaterialUi.command(button, role);
+        withIcon(button, (int) button.getTag(), button.getCurrentTextColor());
     }
 
-    private void withIcon(TextView text, int icon, int size, int tint) {
+    private void withIcon(TextView text, int icon, int tint) {
         Drawable picture = getContext().getDrawable(icon).mutate();
         picture.setTint(tint);
-        picture.setBounds(0, 0, dp(size), dp(size));
+        picture.setBounds(0, 0, dp(20), dp(20));
         text.setCompoundDrawablesRelative(picture, null, null, null);
-        text.setCompoundDrawablePadding(dp(6));
+        text.setCompoundDrawablePadding(space(R.dimen.space_related));
     }
 
-    private void showIcon(ImageView view, int icon, int tint, int background, int size, int radius) {
-        view.setImageResource(icon);
-        view.setImageTintList(ColorStateList.valueOf(tint));
-        view.setBackground(shape(background, 0, radius));
-        int padding = dp(size >= 48 ? 13 : 8);
-        view.setPadding(padding, padding, padding, padding);
-        view.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-    }
-
-    private GradientDrawable shape(int color, int border, int radius) {
-        GradientDrawable result = new GradientDrawable();
-        result.setColor(color);
-        result.setCornerRadius(dp(radius));
-        if (border != 0) result.setStroke(dp(1), border);
-        return result;
-    }
-
-    private TextView label(int sp, int color, boolean emphasis) {
+    private TextView label(int appearance) {
         TextView text = new TextView(getContext());
-        text.setTextColor(color);
-        text.setTextSize(sp);
-        text.setTypeface(Typeface.create(emphasis ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-        text.setIncludeFontPadding(false);
+        text.setTextAppearance(appearance);
         return text;
+    }
+
+    private int color(int role) {
+        return getContext().getColor(role);
+    }
+
+    private int space(int role) {
+        return getResources().getDimensionPixelSize(role);
     }
 
     private LinearLayout row() {

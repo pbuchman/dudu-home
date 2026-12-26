@@ -2,9 +2,6 @@ package com.pbuchman.duduhome.ui;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.view.Window;
 import android.view.WindowManager;
 import android.app.AlertDialog;
@@ -129,7 +126,7 @@ final class NavigationPanel {
         View focused = row.findFocus();
         int focusedId = focused == null ? View.NO_ID : focused.getId();
         row.removeAllViews();
-        boolean narrow = screenWidthDp < 600;
+        boolean narrow = MaterialUi.stackTiles(screenWidthDp, activity.getResources().getConfiguration().fontScale);
         row.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         // The root menu has 32dp on either side, with three 16dp gaps in the wide row.
         int tileWidth = narrow ? screenWidthDp - 64 : (screenWidthDp - 64 - 48) / 4;
@@ -152,7 +149,7 @@ final class NavigationPanel {
                     : activity.getString(R.string.navigation_go);
             int arrow = empty || !showArrow ? 0 : multiple ? R.drawable.ic_navigation_chevron : R.drawable.ic_navigation_arrow;
             int background = empty ? R.drawable.navigation_empty : SLOT_BACKGROUNDS[slot];
-            int color = empty ? R.color.text_secondary : R.color.tile_ink;
+            int color = empty ? R.color.md_on_variant : R.color.tile_ink;
             LinearLayout tile = addTile(row, SLOT_IDS[slot], background, narrow, compact);
             addTileContent(tile, image, arrow, title, hint, color, compact);
             tile.setContentDescription(title + ", " + hint);
@@ -168,7 +165,7 @@ final class NavigationPanel {
             });
         }
         LinearLayout speed = addTile(row, R.id.internet_speed_tile, R.drawable.tile_mop, narrow, compact);
-        TextView status = addTileContent(speed, R.drawable.ic_speed_tile_gauge,
+        TextView status = addTileContent(speed, R.drawable.art_speed,
                 showArrow ? R.drawable.ic_navigation_chevron : 0,
                 activity.getString(R.string.speed_title), "", R.color.tile_ink, compact);
         status.setId(R.id.internet_speed_status);
@@ -229,15 +226,14 @@ final class NavigationPanel {
         LinearLayout.LayoutParams copySize = new LinearLayout.LayoutParams(0, -2, 1);
         copySize.setMarginStart(dp(compact ? 6 : 10));
         tile.addView(copy, copySize);
-        TextView label = words(title, compact ? 18 : 22, color);
-        label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        TextView label = words(title, compact ? R.style.Type_Action : R.style.Type_Section, color);
         if (tile.getId() != R.id.internet_speed_tile) {
             label.setMaxLines(2);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         }
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         copy.addView(label);
-        TextView subtitle = words(hint, compact ? 14 : 16, color);
+        TextView subtitle = words(hint, compact ? R.style.Type_Small : R.style.Type_Support, color);
         subtitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams subtitleSize = new LinearLayout.LayoutParams(-1, -2);
         subtitleSize.topMargin = dp(compact ? 3 : 6);
@@ -305,7 +301,7 @@ final class NavigationPanel {
         LinearLayout content = new SelectorLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(padding), dp(18), dp(padding), dp(18));
-        content.setBackground(shape(0xff1a303b, 28));
+        content.setBackgroundResource(R.drawable.sheet);
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView art = new ImageView(activity);
@@ -317,10 +313,10 @@ final class NavigationPanel {
         art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         if (!narrow) header.addView(art, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout heading = new LinearLayout(activity); heading.setOrientation(LinearLayout.VERTICAL);
-        TextView title = words(group.label(), compact ? 26 : 28, R.color.text_primary);
+        TextView title = words(group.label(), compact ? R.style.Type_Title : R.style.Type_Headline, R.color.md_on_surface);
         if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         heading.addView(title);
-        heading.addView(words(activity.getString(R.string.navigation_choose), 18, R.color.text_secondary));
+        heading.addView(words(activity.getString(R.string.navigation_choose), R.style.Type_Message, R.color.md_on_variant));
         ScrollView headingScroll = new ScrollView(activity); headingScroll.setFillViewport(false);
         headingScroll.addView(heading);
         LinearLayout.LayoutParams headingSize = new LinearLayout.LayoutParams(0, -2, 1);
@@ -328,7 +324,7 @@ final class NavigationPanel {
         ImageButton close = new ImageButton(activity);
         close.setImageResource(R.drawable.ic_navigation_close);
         close.setContentDescription(activity.getString(R.string.navigation_close));
-        close.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44ffffff), shape(0xff263f4b, 16), null));
+        close.setBackgroundResource(R.drawable.button_secondary);
         close.setOnClickListener(v -> dialog.dismiss());
         header.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
         content.addView(header);
@@ -345,14 +341,14 @@ final class NavigationPanel {
             if (!narrow) row.addView(pin, new LinearLayout.LayoutParams(dp(44), dp(48)));
             LinearLayout labels = new LinearLayout(activity); labels.setOrientation(LinearLayout.VERTICAL);
             labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            labels.addView(words(d.label(), 22, R.color.tile_ink));
+            labels.addView(words(d.label(), R.style.Type_Section, R.color.tile_ink));
             if (!d.address().isEmpty()) {
-                TextView address = words(d.address(), 16, R.color.tile_ink);
+                TextView address = words(d.address(), R.style.Type_Support, R.color.tile_ink);
                 address.setPadding(0, dp(5), 0, 0); labels.addView(address);
             }
             LinearLayout.LayoutParams labelsSize = new LinearLayout.LayoutParams(0, -2, 1);
             labelsSize.setMarginStart(narrow ? 0 : dp(12)); row.addView(labels, labelsSize);
-            TextView go = words(activity.getString(R.string.navigation_drive), 20, R.color.tile_ink);
+            TextView go = words(activity.getString(R.string.navigation_drive), R.style.Type_Label, R.color.tile_ink);
             go.setPadding(dp(12), 0, dp(10), 0);
             go.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO); if (!compact) row.addView(go);
             ImageView arrow = new ImageView(activity); arrow.setImageResource(R.drawable.ic_navigation_arrow);
@@ -376,7 +372,7 @@ final class NavigationPanel {
             list.addView(row, rowSize);
         }
         scroll.addView(list);
-        TextView footer = words(activity.getString(R.string.navigation_choice_help), 16, R.color.text_secondary);
+        TextView footer = words(activity.getString(R.string.navigation_choice_help), R.style.Type_Support, R.color.md_on_variant);
         LinearLayout.LayoutParams scrollSize = new LinearLayout.LayoutParams(-1, -2);
         scrollSize.topMargin = dp(16); content.addView(scroll, scrollSize);
         LinearLayout.LayoutParams footerSize = new LinearLayout.LayoutParams(-1, -2); footerSize.topMargin = dp(12);
@@ -427,12 +423,12 @@ final class NavigationPanel {
         }
         HomeActions.schedulingChanged();
     }
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable result = new GradientDrawable(); result.setColor(color); result.setCornerRadius(dp(radius)); return result;
-    }
-    private TextView words(String value, int size, int color) {
-        TextView view = new TextView(activity); view.setText(value); view.setTextSize(size);
-        view.setTextColor(activity.getColor(color)); return view;
+    private TextView words(String value, int appearance, int color) {
+        TextView view = new TextView(activity);
+        view.setText(value);
+        view.setTextAppearance(appearance);
+        view.setTextColor(activity.getColor(color));
+        return view;
     }
     void pick() {
         if (busy() || !allowed.getAsBoolean()) return;

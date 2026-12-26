@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./synthetic-browser";
 import { mkdirSync } from "node:fs";
 import { analyticsFixture, device } from "./analytics-fixture";
 const evidence =
