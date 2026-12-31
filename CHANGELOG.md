@@ -1,5 +1,16 @@
 # Change history
 
+## 1.7.0 (code 41)
+
+- Group four radio actions beside the three navigation slots and internet test.
+  Keep space for cancellation. Reflow to a single list when space is limited.
+- Restyle setup, navigation, overlays, results, trip and internet measurement
+  with [Material 3 Expressive](docs/MATERIAL.md). Reduce motion on the radio.
+- Compare Routebook journeys in a table. Jump to the selected map and speed
+  chart and back to the row. Preserve drafts when place revisions change.
+- See [the comparison](docs/UI_GALLERY.md#material-3-expressive-comparison)
+  and [the source release notes](docs/RELEASE_1_7_0.md).
+
 ## 1.6.0 (code 40)
 
 - Apply one Material 3 design to the Android panel and Routebook. Replace task artwork

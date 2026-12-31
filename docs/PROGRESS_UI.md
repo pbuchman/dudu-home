@@ -28,9 +28,10 @@ receives the measured bounded height. No layout-no-limits flag is used. Sand ide
 events, mint cleaning, blue navigation. Icon and text accompany colour.
 There is no separate drag handle. Holding gives visual feedback. The gesture never transfers
 to a button underneath it on release. No percentages, sound, flashing, focus or screen wake.
-Cancellation immediately disables after a tap. An open, focused menu uses up to 720 dp of its
-actual host width, title 22 sp, detail 18 sp and the existing 76 dp cancellation target. The same
-responsive text/control arrangement avoids a separate full-width button row when space permits.
+Cancellation immediately disables after a tap. The focused menu uses its full host width,
+title 26 sp, detail 18 sp and a 76 dp cancellation target. In two-zone mode the 116 dp
+status area stays reserved. Long messages scroll inside it. In compact mode the strip
+can grow, placing the control below the message when space runs out.
 Only one host owns presentation; both variants use the same cancellation contract.
 
 [Window inventory and reproduction](WINDOW_LAYOUT.md) cover native dialogs, the navigation

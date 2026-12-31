@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="menu_header_height">72dp</dimen>
+    <dimen name="menu_logo">64dp</dimen>
+    <dimen name="menu_badge">68dp</dimen>
+    <dimen name="menu_footer_height">116dp</dimen>
+    <dimen name="menu_two_zone_width">960dp</dimen>
+    <dimen name="menu_shortcut_min">88dp</dimen>
+    <dimen name="menu_shortcut_icon">68dp</dimen>
+    <dimen name="menu_list_corner">40dp</dimen>
+    <string name="settings_gate">Numer bramy</string>
+    <string name="settings_robot">Dane dostępowe Roborock</string>
+    <string name="settings_location">Lokalizacja</string>
+    <string name="settings_maps">Dane map OSM</string>
+</resources>

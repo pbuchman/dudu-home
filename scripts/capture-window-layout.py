@@ -10,6 +10,8 @@ import struct
 import subprocess
 import time
 
+from capture_guard import check_capture_windows
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = 'com.pbuchman.duduhome'
 PROFILES = {
@@ -88,8 +90,10 @@ def main():
             if int(run('shell', 'getprop', 'ro.build.version.sdk')) >= 33:
                 run('shell', 'pm', 'grant', PACKAGE, 'android.permission.POST_NOTIFICATIONS')
             display_preflight = wait_display(run, width, height, density, font)
+            check_capture_windows(run)
             result = run('shell', 'am', 'instrument', '-w', '-e', 'windowLayouts', 'true',
                          PACKAGE + '.test/' + PACKAGE + '.SafetyChecks').decode()
+            check_capture_windows(run)
             target = args.output / name
             target.mkdir(parents=True, exist_ok=True)
             (target / 'instrumentation.txt').write_text(result)

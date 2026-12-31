@@ -8,9 +8,16 @@ skróty Maps i ręczny test internetu. [Yanosik](YANOSIK.md) i Spotify startują
 automatycznie po spełnieniu [warunków kolejki](AUTOMATION_SEQUENCE.md).
 [Przebieg i anulowanie](PROGRESS_UI.md) są widoczne w aplikacji lub nad innym ekranem.
 
-## Test internetu w 1.5.1
+Przy 2000 × 1200 px, 240 dpi i zwykłym tekście wszystkie osiem pól mieści się
+na ekranie. Po lewej są brama, sprzątanie, mopowanie i „Gdzie jestem”.
+Po prawej są trzy skróty w zapisanej kolejności i test internetu.
+Anulowanie pojawia się pod obiema grupami bez przesuwania kafelków.
+W ciasnym oknie lub przy dużym tekście [menu](WINDOW_LAYOUT.md) może przejść
+do przewijanej kolumny. Powrót z wyboru celu przywraca fokus skrótu.
 
-Kafelek **Test internetu** w rzędzie skrótów uruchamia ręczny pomiar opóźnienia
+## Test internetu
+
+Kafelek **Test internetu** pod skrótami nawigacji uruchamia ręczny pomiar opóźnienia
 żądań HTTP przez HTTPS, pobierania i wysyłania przez aktualne domyślne łącze radia.
 Ekran podaje typ łącza. Jedna próba może wysłać i odebrać do 16 MiB danych pomiarowych
 w każdym kierunku. Można anulować trwający pomiar albo świadomie powtórzyć zakończoną

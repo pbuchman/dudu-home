@@ -1,25 +1,26 @@
 :root {
   color-scheme: light;
-  --surface: #f3f8f8;
+  --surface: #edf5f3;
   --surface-container: #fff;
-  --surface-high: #e4efef;
-  --on-surface: #162934;
-  --muted: #435960;
-  --outline: #687e81;
-  --line: #cbdcdb;
+  --surface-high: #eff5f5;
+  --on-surface: #132932;
+  --muted: #465f64;
+  --outline: #5c7877;
+  --line: #cbdedb;
   --primary: #006963;
   --on-primary: #fff;
-  --primary-container: #afece3;
+  --primary-container: #b6efe2;
   --on-primary-container: #003b36;
   --error: #aa2632;
   --on-error: #fff;
   --error-container: #ffdad9;
   --on-error-container: #750014;
   --caution-container: #ffebc5;
-  --on-caution-container: #664206;
-  --success-container: #c7f1d8;
-  --on-success-container: #165134;
-  --historical: #6544ad;
+  --on-caution-container: #724500;
+  --success-container: #d3f3e1;
+  --on-success-container: #195637;
+  --historical: #6644af;
+  --historical-container: #ece5fc;
   --stop: #975e00;
   --shadow: 0 2px 6px #101b271f;
   /* MapLibre uses a light provider style independently of the app scheme. */
@@ -31,13 +32,14 @@
   --family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
-  --title: 700 1.75rem/1.2 var(--family);
-  --heading: 650 1.25rem/1.3 var(--family);
-  --metric: 650 1.375rem/1.3 var(--family);
+  --brand: 770 1.875rem/1.14 var(--family);
+  --title: 730 1.875rem/1.18 var(--family);
+  --heading: 710 1.5rem/1.2 var(--family);
+  --metric: 670 1.375rem/1.22 var(--family);
   --row: 600 1rem/1.4 var(--family);
-  --body: 400 0.875rem/1.5 var(--family);
+  --body: 430 0.9375rem/1.45 var(--family);
   --label: 600 0.875rem/1.4 var(--family);
-  --support: 400 0.8125rem/1.45 var(--family);
+  --support: 450 0.84375rem/1.45 var(--family);
   --badge: 600 0.75rem/1.4 var(--family);
   --caption-gap: 4px;
   --control-gap: 8px;
@@ -46,36 +48,41 @@
   --section: 24px;
   --group: 32px;
   --target: 44px;
-  --field: 8px;
-  --inner: 12px;
-  --panel: 20px;
+  --joint: 6px;
+  --field: 12px;
+  --inner: 18px;
+  --panel: 24px;
+  --selected: 40px;
   --pill: 999px;
   --focus: 3px solid var(--primary);
   --transition: 120ms;
+  --selection: 280ms;
+  --ease: cubic-bezier(0.22, 0.85, 0.27, 1);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --surface: #101b27;
-    --surface-container: #172c3a;
-    --surface-high: #233d49;
+    --surface-container: #182e3b;
+    --surface-high: #213d48;
     --on-surface: #f0f8f8;
     --muted: #c0d2d6;
-    --outline: #93aaac;
-    --line: #3e5863;
+    --outline: #82a6ad;
+    --line: #41606a;
     --primary: #80dace;
     --on-primary: #002f2c;
-    --primary-container: #00504c;
-    --on-primary-container: #c0fff5;
+    --primary-container: #00564f;
+    --on-primary-container: #d4fff7;
     --error: #ffb4b1;
     --on-error: #66000d;
     --error-container: #7d1825;
     --on-error-container: #ffdad9;
-    --caution-container: #563d0f;
-    --on-caution-container: #ffe2af;
-    --success-container: #164734;
-    --on-success-container: #bcf6cf;
-    --historical: #cdb8ff;
+    --caution-container: #543c14;
+    --on-caution-container: #ffe1ae;
+    --success-container: #184936;
+    --on-success-container: #c4f6da;
+    --historical: #cbb6ff;
+    --historical-container: #392f56;
     --stop: #ffcc78;
     --shadow: 0 2px 6px #0006;
   }
@@ -83,5 +90,6 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --transition: 0ms;
+    --selection: 0ms;
   }
 }

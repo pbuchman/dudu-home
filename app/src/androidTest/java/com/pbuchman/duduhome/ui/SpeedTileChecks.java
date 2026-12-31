@@ -80,6 +80,7 @@ public final class SpeedTileChecks extends Instrumentation {
                     throw new AssertionError(error);
                 }
                 LinearLayout row = screen.findViewById(R.id.navigation_tiles);
+                verifyLayout(screen, panel, row, 1333, false);
                 verifyLayout(screen, panel, row, 960, false);
                 verifyLayout(screen, panel, row, 600, false);
                 verifyLayout(screen, panel, row, 480, false);
@@ -134,10 +135,9 @@ public final class SpeedTileChecks extends Instrumentation {
 
     private static void verifyLayout(MainActivity screen, NavigationPanel panel, LinearLayout row,
                                      int widthDp, boolean enlargeText) {
-        panel.render(widthDp);
+        panel.render();
         check(row.getChildCount() == MENU_TILES.length, "three destination slots and one speed tile");
-        boolean narrow = widthDp < 600 * Math.max(1f, screen.getResources().getConfiguration().fontScale);
-        check(row.getOrientation() == (narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL), "row orientation");
+        check(row.getOrientation() == LinearLayout.VERTICAL, "shortcuts always read top to bottom");
         for (int index = 0; index < MENU_TILES.length; index++) {
             check(row.getChildAt(index).getId() == MENU_TILES[index], "shortcut order");
         }
@@ -149,10 +149,19 @@ public final class SpeedTileChecks extends Instrumentation {
             label.setTextSize(TypedValue.COMPLEX_UNIT_PX, label.getTextSize() * 1.6f);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, subtitle.getTextSize() * 1.6f);
         }
-        int width = dp(screen, widthDp - 64);
-        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        row.layout(0, 0, width, row.getMeasuredHeight());
+        MenuViewport viewport = (MenuViewport) screen.findViewById(R.id.menu_content).getParent().getParent();
+        int width = dp(screen, widthDp);
+        int height = dp(screen, widthDp == 1333 ? 728 : 408);
+        viewport.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        viewport.layout(0, 0, width, height);
+        LinearLayout zones = screen.findViewById(R.id.menu_zones);
+        if (widthDp == 1333 && screen.getResources().getConfiguration().fontScale <= 1f) {
+            check(zones.getOrientation() == LinearLayout.HORIZONTAL, "radio uses two zones");
+            check(!viewport.canScrollVertically(1), "all eight controls fit the radio");
+        } else if (widthDp < 1000) {
+            check(zones.getOrientation() == LinearLayout.VERTICAL, "short or narrow menu uses a single list");
+        }
 
         check(tile.isClickable() && tile.isFocusable(), "touch and rotary/keyboard focus");
         check(Button.class.getName().contentEquals(tile.createAccessibilityNodeInfo().getClassName()),
@@ -163,17 +172,12 @@ public final class SpeedTileChecks extends Instrumentation {
         checkComplete(label);
         checkComplete(subtitle);
         View previous = row.getChildAt(2);
-        int direction = narrow ? View.FOCUS_DOWN : View.FOCUS_RIGHT;
-        check(FocusFinder.getInstance().findNextFocus(row, previous, direction) == tile,
-                "directional focus moves from destination three to the speed tile");
-        if (narrow) {
-            check(tile.getWidth() == row.getWidth() && tile.getTop() > previous.getBottom(),
-                    "each compact shortcut has its own full-width row");
-        } else {
-            check(tile.getLeft() > previous.getRight() && tile.getHeight() == previous.getHeight()
-                            && Math.abs(tile.getWidth() - previous.getWidth()) <= 1,
-                    "wide shortcuts remain equal-sized and side by side");
-        }
+        check(FocusFinder.getInstance().findNextFocus(row, previous, View.FOCUS_DOWN) == tile,
+                "Down moves from destination three to the speed tile");
+        check(FocusFinder.getInstance().findNextFocus(row, tile, View.FOCUS_UP) == previous,
+                "Up returns from the speed tile to destination three");
+        check(tile.getWidth() == row.getWidth() && tile.getTop() > previous.getBottom(),
+                "speed is a full-width shortcut below the third destination");
     }
 
     private static void checkComplete(TextView text) {

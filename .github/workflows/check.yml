@@ -21,6 +21,7 @@ jobs:
       - run: python3 scripts/test-private-tools.py
       - run: python3 scripts/test-navigation.py
       - run: python3 scripts/test-public-tree.py
+      - run: python3 scripts/test-capture-profiles.py
       - run: python3 scripts/test-fresh-installer.py
       - run: python3 -m pip install osmium==4.3.1
       - run: bash scripts/check-trip.sh

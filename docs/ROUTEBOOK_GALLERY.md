@@ -2,7 +2,7 @@
 
 [Run the console](../routebook/ui/README.md) · [Android gallery](UI_GALLERY.md) · [Documentation map](README.md)
 
-These are four Chrome captures of the 1.6.0 React interface. The day and diary use
+These are four Chrome captures of the 1.7.0 React interface. The day and diary use
 **different synthetic scenarios**. The diary uses the normal API view, so its header
 says *Prywatne archiwum* even though the test supplies every response locally.
 
@@ -13,18 +13,22 @@ Check for **Dane syntetyczne**, eight observations, 0.11 km and a three-minute s
 The fixture has no time correction and the demo has no map provider. Both missing
 states are expected. Open **Scenariusze demonstracyjne** to switch datasets.
 
-![Desktop day summary with eight observations, a three-minute stop and an unavailable map](images/1.6.0/routebook-day.png)
+![Desktop day summary with eight observations, a three-minute stop and an unavailable map](images/1.7.0/routebook-day.png)
 
 ## Inspect a gap in a journey
 
 The [analytics fixture](../routebook/ui/tests/analytics-fixture.ts) supplies six
-points. In **Analizy**, focus the speed chart and press Right once. The historical
+points. Open **Analizy**, choose the journey in the table and use **Pokaż
+pomiary**. On a wide screen the speed chart sits beside the map. In narrow
+windows it follows the map. Focus the speed chart and press Right once. The historical
 marker, chart cursor and slider now select the second point at 10:00:10. The
 minute between the two runs stays unknown, shown as a break on the map and a
-shaded interval on the chart. The provider background is deliberately blank.
+hatched interval on the chart. Hatching indicates an unresolved interval.
+It can also appear on a connected route with insufficient evidence of movement.
+Use **Wróć do podróży** to focus the selected row. The provider background is deliberately blank.
 MapLibre draws the actual route overlay and controls.
 
-![Desktop journey panel showing two separate route segments, a purple marker and a one-minute gap on the speed chart](images/1.6.0/routebook-replay.png)
+![Desktop journey panel showing two separate route segments, a purple marker and a one-minute gap on the speed chart](images/1.7.0/routebook-replay.png)
 
 ## Review a place on a narrow screen
 
@@ -35,7 +39,11 @@ preserve the underlying GPS observations.
 
 | Diary in dark mode | Place confirmation before cancellation |
 | --- | --- |
-| ![Mobile diary showing the day, week and month selector and one incomplete journey](images/1.6.0/routebook-diary-mobile.png) | ![Mobile places panel asking whether to remove Miejsce Beta, with keep and confirm buttons](images/1.6.0/routebook-places-mobile.png) |
+| ![Mobile diary showing the day, week and month selector and one incomplete journey](images/1.7.0/routebook-diary-mobile.png) | ![Mobile places panel asking whether to remove Miejsce Beta, with keep and confirm buttons](images/1.7.0/routebook-places-mobile.png) |
+
+If another session changes the place while editing, compare the latest name
+with the saved draft. **Zachowaj mój szkic** keeps the draft for a separate
+save. A stale deletion needs a fresh review. Cancelling leaves the archive intact.
 
 ## Reproduce the four frames
 

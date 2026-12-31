@@ -56,4 +56,4 @@ for chronology. Historical notes include the [combined baseline](RELEASE_MAIN_20
 [analytics](RELEASE_1_4_0_RC1.md), [timers](RELEASE_1_4_0_RC2.md),
 [parking](RELEASE_1_4_0_RC3.md), [street candidate](RELEASE_1_4_0_RC4.md),
 [media](RELEASE_1_4_0_RC5.md), [departure candidate](RELEASE_1_5_0_RC1.md),
-[1.5.0](RELEASE_1_5_0.md), [1.5.1](RELEASE_1_5_1.md) and [1.6.0](RELEASE_1_6_0.md).
+[1.5.0](RELEASE_1_5_0.md), [1.5.1](RELEASE_1_5_1.md), [1.6.0](RELEASE_1_6_0.md) and [1.7.0](RELEASE_1_7_0.md).

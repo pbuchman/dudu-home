@@ -24,7 +24,7 @@ import java.io.InputStream;
 final class NavigationPanel {
     private static final int PICK_DOCUMENT = 201;
     private static final int[] SLOT_IDS = {R.id.navigation_slot_1, R.id.navigation_slot_2, R.id.navigation_slot_3};
-    private static final int[] SLOT_BACKGROUNDS = {R.drawable.tile_gate, R.drawable.tile_cleaning, R.drawable.tile_mop};
+    private static final int[] SLOT_TINTS = {R.color.gate_sand, R.color.cleaning_mint, R.color.mop_sky};
     private final Activity activity;
     private final MapsLauncher maps;
     private final android.content.res.Resources polishResources;
@@ -115,23 +115,14 @@ final class NavigationPanel {
     }
 
     void render() {
-        render(activity.getResources().getConfiguration().screenWidthDp);
-    }
-
-    void render(int screenWidthDp) {
         NavigationConfig config;
         try { config = new NavigationStore(activity).load(); }
         catch (Exception ignored) { config = NavigationConfig.empty(); toast(R.string.navigation_invalid); }
         LinearLayout row = activity.findViewById(R.id.navigation_tiles);
+        if (android.os.Build.VERSION.SDK_INT >= 28) row.setAccessibilityPaneTitle(activity.getString(R.string.navigation_title));
         View focused = row.findFocus();
         int focusedId = focused == null ? View.NO_ID : focused.getId();
         row.removeAllViews();
-        boolean narrow = MaterialUi.stackTiles(screenWidthDp, activity.getResources().getConfiguration().fontScale);
-        row.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        // The root menu has 32dp on either side, with three 16dp gaps in the wide row.
-        int tileWidth = narrow ? screenWidthDp - 64 : (screenWidthDp - 64 - 48) / 4;
-        boolean compact = tileWidth < 220;
-        boolean showArrow = tileWidth >= 155;
         for (int slot = 0; slot < NavigationConfig.SLOT_COUNT; slot++) {
             NavigationConfig.Slot group = config.slot(slot);
             boolean empty = group == null;
@@ -147,11 +138,9 @@ final class NavigationPanel {
                     : multiple ? polishResources.getQuantityString(R.plurals.navigation_places,
                             group.destinations().size(), group.destinations().size())
                     : activity.getString(R.string.navigation_go);
-            int arrow = empty || !showArrow ? 0 : multiple ? R.drawable.ic_navigation_chevron : R.drawable.ic_navigation_arrow;
-            int background = empty ? R.drawable.navigation_empty : SLOT_BACKGROUNDS[slot];
-            int color = empty ? R.color.md_on_variant : R.color.tile_ink;
-            LinearLayout tile = addTile(row, SLOT_IDS[slot], background, narrow, compact);
-            addTileContent(tile, image, arrow, title, hint, color, compact);
+            int arrow = empty ? 0 : multiple ? R.drawable.ic_navigation_chevron : R.drawable.ic_navigation_arrow;
+            LinearLayout tile = addTile(row, SLOT_IDS[slot], slot == 0 ? R.drawable.menu_first : R.drawable.menu_middle);
+            addTileContent(tile, image, arrow, title, hint, empty ? 0 : SLOT_TINTS[slot]);
             tile.setContentDescription(title + ", " + hint);
             tile.setOnClickListener(v -> {
                 if (busy() || launching || !allowed.getAsBoolean()) return;
@@ -164,10 +153,9 @@ final class NavigationPanel {
                 else launch(group.destinations().get(0));
             });
         }
-        LinearLayout speed = addTile(row, R.id.internet_speed_tile, R.drawable.tile_mop, narrow, compact);
-        TextView status = addTileContent(speed, R.drawable.art_speed,
-                showArrow ? R.drawable.ic_navigation_chevron : 0,
-                activity.getString(R.string.speed_title), "", R.color.tile_ink, compact);
+        LinearLayout speed = addTile(row, R.id.internet_speed_tile, R.drawable.menu_last);
+        TextView status = addTileContent(speed, R.drawable.art_speed, R.drawable.ic_navigation_chevron,
+                activity.getString(R.string.speed_title), "", R.color.mop_sky);
         status.setId(R.id.internet_speed_status);
         speed.setOnClickListener(v -> openSpeedTest());
         refreshSpeedTile();
@@ -183,68 +171,65 @@ final class NavigationPanel {
         }
     }
 
-    private LinearLayout addTile(LinearLayout row, int id, int background, boolean narrow, boolean compact) {
+    private LinearLayout addTile(LinearLayout row, int id, int background) {
         LinearLayout tile = new LinearLayout(activity);
         tile.setId(id);
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        int padding = compact ? 10 : 16;
-        tile.setPadding(dp(padding), dp(12), dp(padding), dp(12));
-        tile.setMinimumHeight(dp(compact ? 108 : 132));
+        tile.setPadding(dp(16), dp(8), dp(16), dp(8));
+        tile.setMinimumHeight(activity.getResources().getDimensionPixelSize(R.dimen.menu_shortcut_min));
         tile.setBackgroundResource(background);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
-                narrow ? LinearLayout.LayoutParams.MATCH_PARENT : 0,
-                narrow ? LinearLayout.LayoutParams.WRAP_CONTENT : LinearLayout.LayoutParams.MATCH_PARENT,
-                narrow ? 0 : 1);
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         if (row.getChildCount() > 0) {
-            if (narrow) size.topMargin = dp(12);
-            else size.setMarginStart(dp(16));
+            size.topMargin = dp(8);
+            View previous = row.getChildAt(row.getChildCount() - 1);
+            previous.setNextFocusDownId(id);
+            tile.setNextFocusUpId(previous.getId());
         }
         row.addView(tile, size);
         tile.setClickable(true);
         tile.setFocusable(true);
         tile.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
+        MaterialUi.buttonSemantics(tile);
         return tile;
     }
 
-    private TextView addTileContent(LinearLayout tile, int image, int arrow, String title, String hint,
-                                    int color, boolean compact) {
+    private TextView addTileContent(LinearLayout tile, int image, int arrow, String title, String hint, int tint) {
         ImageView icon = new ImageView(activity);
         icon.setImageResource(image);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int iconWidth = compact ? (arrow == 0 ? 28 : 38) : 64;
-        tile.addView(icon, new LinearLayout.LayoutParams(dp(iconWidth), dp(compact ? 44 : 80)));
+        if (tint == 0) {
+            icon.setBackgroundResource(R.drawable.navigation_empty);
+            icon.setPadding(dp(14), dp(14), dp(14), dp(14));
+        } else {
+            var badge = new android.graphics.drawable.GradientDrawable();
+            badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            badge.setColor(activity.getColor(tint));
+            icon.setBackground(badge);
+            icon.setPadding(dp(7), dp(7), dp(7), dp(7));
+        }
+        int size = activity.getResources().getDimensionPixelSize(R.dimen.menu_shortcut_icon);
+        tile.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         LinearLayout copy = new LinearLayout(activity);
         copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         LinearLayout.LayoutParams copySize = new LinearLayout.LayoutParams(0, -2, 1);
-        copySize.setMarginStart(dp(compact ? 6 : 10));
+        copySize.setMarginStart(dp(16));
         tile.addView(copy, copySize);
-        TextView label = words(title, compact ? R.style.Type_Action : R.style.Type_Section, color);
-        if (tile.getId() != R.id.internet_speed_tile) {
-            label.setMaxLines(2);
-            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        }
-        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        copy.addView(label);
-        TextView subtitle = words(hint, compact ? R.style.Type_Small : R.style.Type_Support, color);
-        subtitle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        copy.addView(words(title, R.style.Type_Section, tint == 0 ? R.color.md_on_variant : R.color.md_on_surface));
+        TextView subtitle = words(hint, R.style.Type_Message, R.color.md_on_variant);
         LinearLayout.LayoutParams subtitleSize = new LinearLayout.LayoutParams(-1, -2);
-        subtitleSize.topMargin = dp(compact ? 3 : 6);
+        subtitleSize.topMargin = dp(2);
         copy.addView(subtitle, subtitleSize);
         if (arrow != 0) {
             ImageView indicator = new ImageView(activity);
             indicator.setImageResource(arrow);
+            indicator.setImageTintList(activity.getColorStateList(R.color.md_on_variant));
             indicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int width = dp(compact ? 18 : 24);
-            LinearLayout.LayoutParams arrowSize = new LinearLayout.LayoutParams(width, width);
-            arrowSize.setMarginStart(dp(compact ? 4 : 6));
+            LinearLayout.LayoutParams arrowSize = new LinearLayout.LayoutParams(dp(28), dp(28));
+            arrowSize.setMarginStart(dp(8));
             tile.addView(indicator, arrowSize);
         }
         return subtitle;
@@ -335,7 +320,7 @@ final class NavigationPanel {
             LinearLayout row = new LinearLayout(activity);
             row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(14), dp(12), dp(14), dp(12)); row.setMinimumHeight(dp(88));
-            row.setBackgroundResource(R.drawable.tile_cleaning);
+            row.setBackgroundResource(R.drawable.menu_destination);
             ImageView pin = new ImageView(activity); pin.setImageResource(R.drawable.art_navigation_pin);
             pin.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             if (!narrow) row.addView(pin, new LinearLayout.LayoutParams(dp(44), dp(48)));
@@ -358,11 +343,7 @@ final class NavigationPanel {
                     + ", " + activity.getString(R.string.navigation_go));
             row.setClickable(true); row.setFocusable(true);
             row.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info); info.setClassName(Button.class.getName());
-                }
-            });
+            MaterialUi.buttonSemantics(row);
             row.setOnClickListener(v -> {
                 if (!allowed.getAsBoolean()) { dialog.dismiss(); return; }
                 if (launch(d)) dialog.dismiss();

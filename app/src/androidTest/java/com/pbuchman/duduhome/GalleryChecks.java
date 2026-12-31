@@ -46,7 +46,10 @@ final class GalleryChecks {
             ((TextView)a.findViewById(R.id.status_title)).setText(title);((TextView)a.findViewById(R.id.status_description)).setText(detail);
             a.findViewById(R.id.progress).setVisibility(success||error?View.GONE:View.VISIBLE);
             ImageView icon=a.findViewById(R.id.status_icon);icon.setVisibility(success||error?View.VISIBLE:View.GONE);
-            icon.setImageResource(success?R.drawable.ic_success:R.drawable.ic_error);icon.setAlpha(1);icon.setScaleX(1);icon.setScaleY(1);
+            icon.setImageResource(success?R.drawable.ic_success:R.drawable.ic_error);
+            // ImageView.setAlpha(int) would dim the drawable and all later result icons.
+            icon.setAlpha(1f);icon.setScaleX(1);icon.setScaleY(1);
+            ProgressChecks.check(icon.getImageAlpha()==255 && icon.getAlpha()==1f, "opaque gallery result icon");
             a.findViewById(R.id.error_actions).setVisibility(error?View.VISIBLE:View.GONE);
             ProgressChecks.check(!HomeActions.busy(),"capture owns no executor");
         });
@@ -65,7 +68,11 @@ final class GalleryChecks {
         new NavigationStore(c).save(NavigationConfig.parse("{\"schema_version\":2,\"slots\":[{\"slot\":1,\"label\":\"Cel pokazowy\",\"icon\":\"home\",\"destinations\":[{\"label\":\"Cel pokazowy\",\"icon\":\"pin\",\"latitude\":0,\"longitude\":0}]},{\"slot\":2,\"label\":\"Sport\",\"icon\":\"squash\",\"destinations\":[{\"label\":\"Hala Alfa\",\"icon\":\"pin\",\"latitude\":0,\"longitude\":0},{\"label\":\"Hala Beta\",\"icon\":\"pin\",\"latitude\":0.001,\"longitude\":0},{\"label\":\"Hala Gamma\",\"icon\":\"pin\",\"latitude\":0.002,\"longitude\":0}]}]}"));
         MainActivity a=(MainActivity)i.startActivitySync(new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         i.waitForIdleSync();
-        i.runOnMainSync(()->ProgressChecks.check(((LinearLayout)a.findViewById(R.id.action_tiles)).getChildCount()==4,"four action tiles"));
+        i.runOnMainSync(() -> {
+            LinearLayout actions = a.findViewById(R.id.action_tiles);
+            ProgressChecks.check(actions.getChildCount() == 2 && ((ViewGroup) actions.getChildAt(0)).getChildCount() == 2
+                    && ((ViewGroup) actions.getChildAt(1)).getChildCount() == 2, "four action tiles");
+        });
         shot(i,"home-complete");
         // Navigation render is real. Temporarily remove maintenance only while the monitor has no start callback.
 
@@ -97,7 +104,7 @@ final class GalleryChecks {
         i.runOnMainSync(()->progress[0].close());
         for(Kind kind:new Kind[]{Kind.DEPARTURE,Kind.RETURN,Kind.CLEANING,Kind.YANOSIK}) {
             i.runOnMainSync(()-> {
-                ViewGroup host=((ViewGroup)a.findViewById(R.id.automation_progress_host));host.removeAllViews();View view=AutomationBanner.create(a);host.addView(view,new FrameLayout.LayoutParams(Math.round(480*a.getResources().getDisplayMetrics().density),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER_HORIZONTAL));
+                ViewGroup host=((ViewGroup)a.findViewById(R.id.automation_progress_host));host.removeAllViews();View view=AutomationBanner.create(a);host.addView(view,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
                 AutomationBanner.render(view,new ProgressModel.State(1,1,kind,Phase.CANDIDATE,.6,Reason.NONE,Long.MAX_VALUE,Long.MAX_VALUE,1));
                 ProgressChecks.check(((TextView)view.findViewById(R.id.banner_title)).length()>0,"banner rendered");
             });shot(i,"detection-"+kind.name().toLowerCase(Locale.ROOT));
@@ -109,7 +116,7 @@ final class GalleryChecks {
         for(int n=0;n<media.length;n++) {
             final int at=n;
             i.runOnMainSync(()->{
-                ViewGroup host=((ViewGroup)a.findViewById(R.id.automation_progress_host));host.removeAllViews();View view=AutomationBanner.create(a);host.addView(view,new FrameLayout.LayoutParams(Math.round(480*a.getResources().getDisplayMetrics().density),ViewGroup.LayoutParams.WRAP_CONTENT,Gravity.CENTER_HORIZONTAL));
+                ViewGroup host=((ViewGroup)a.findViewById(R.id.automation_progress_host));host.removeAllViews();View view=AutomationBanner.create(a);host.addView(view,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
                 AutomationBanner.render(view,new ProgressModel.State(1,1,media[at],phases[at],1,reasons[at],Long.MAX_VALUE,Long.MAX_VALUE,-1));
             });shot(i,names[n]);
         }

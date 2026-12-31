@@ -1,0 +1,5 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/md_high" />
+    <corners android:radius="@dimen/shape_panel" android:bottomRightRadius="@dimen/shape_sheet"
+        android:topLeftRadius="@dimen/shape_join" />
+</shape>

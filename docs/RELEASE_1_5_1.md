@@ -22,7 +22,7 @@ MIT. The APK, signing key, private configuration, maps and operational records s
   client has a 45-second attempt limit and up to 16 MiB of measurement payload per
   direction. The UI identifies the transport. Cancelling, leaving the activity or changing
   default networks ends the attempt. Automation retains priority and the test holds no
-  action lease. [Functional contract](FUNCTIONAL.md#test-internetu-w-151).
+  action lease. [Functional contract](FUNCTIONAL.md#test-internetu).
 - **Gdzie jestem.** The floating street card is up to 286 dp wide with a 75% opaque
   background, 18.75 sp street text and 16 sp locality. The first street row is static. A second
   row stays static if its text fits and uses native marquee when it overflows. Tap the address

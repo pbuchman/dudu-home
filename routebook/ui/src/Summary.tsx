@@ -6,6 +6,7 @@ import {
   Feedback,
 } from "./material";
 import type { Day, Range } from "./types";
+import { SymbolIcon } from "./icons";
 import type { Geometry } from "./model";
 import { km, time, partialMonth, observationGaps } from "./model";
 import {
@@ -39,15 +40,17 @@ export function Summary({
           <strong>
             {km(range?.meters ?? day?.meters ?? 0)} <small>km</small>
           </strong>
-          <span>GPS</span>
+          <span>
+            <SymbolIcon name="track" />
+            Dystans GPS
+          </span>
         </div>
         <div>
-          <strong>
-            {range
-              ? range.days.reduce((n, d) => n + d.point_count, 0)
-              : (day?.point_count ?? 0)}
-          </strong>
-          <span>obserwacji</span>
+          <strong>{observations ?? 0}</strong>
+          <span>
+            <SymbolIcon name="live" />
+            Obserwacje
+          </span>
         </div>
       </div>
       {loading || error || !value ? (

@@ -3,15 +3,23 @@
         <selector>
             <item android:state_focused="true">
                 <shape>
-                    <gradient android:angle="270" android:startColor="@color/mop_highlight" android:endColor="@color/mop_sky" />
-                    <corners android:radius="@dimen/shape_sheet" />
+                    <solid android:color="@color/mop_sky" />
+                    <corners
+                        android:topLeftRadius="@dimen/shape_panel"
+                        android:topRightRadius="@dimen/shape_sheet"
+                        android:bottomLeftRadius="@dimen/shape_corner"
+                        android:bottomRightRadius="@dimen/shape_panel" />
                     <stroke android:width="4dp" android:color="@color/tile_ink" />
                 </shape>
             </item>
             <item>
                 <shape>
-                    <gradient android:angle="270" android:startColor="@color/mop_highlight" android:endColor="@color/mop_sky" />
-                    <corners android:radius="@dimen/shape_sheet" />
+                    <solid android:color="@color/mop_sky" />
+                    <corners
+                        android:topLeftRadius="@dimen/shape_panel"
+                        android:topRightRadius="@dimen/shape_sheet"
+                        android:bottomLeftRadius="@dimen/shape_corner"
+                        android:bottomRightRadius="@dimen/shape_panel" />
                 </shape>
             </item>
         </selector>

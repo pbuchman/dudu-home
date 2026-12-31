@@ -14,7 +14,10 @@ export default function Example() {
       }
       selected={period}
       onSelect={setPeriod}
-      metrics={[{ label: "Postoje", value: period === "week" ? 9 : 15 }]}
+      metrics={[
+        { label: "Postoje", value: period === "week" ? 9 : 15 },
+        { label: "Jakość", complete: period === "week" },
+      ]}
     />
   );
 }

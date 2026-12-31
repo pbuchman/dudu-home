@@ -64,7 +64,7 @@ public final class TripLocationCard extends PanelDragLayout {
         close.setId(R.id.trip_overlay_close);
         close.setImageResource(R.drawable.ic_navigation_close);
         close.setPadding(0, 0, 0, 0);
-        close.setBackgroundResource(R.drawable.button_text);
+        close.setBackgroundResource(R.drawable.button_secondary);
         close.setContentDescription(context.getString(R.string.trip_overlay_close));
         close.setOnClickListener(hide);
         LayoutParams closeParams = new LayoutParams(dp(48), dp(48));

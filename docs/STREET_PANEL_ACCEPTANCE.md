@@ -2,7 +2,7 @@
 
 The current card uses 18.75 sp street text, a static first row and a native marquee for an
 overflowing second row. The [current contract](WHERE_AM_I.md#user-contract) and
-[emulator captures](UI_GALLERY.md#current-160-gallery) describe the updated presentation.
+[emulator captures](UI_GALLERY.md#current-170-gallery) describe the updated presentation.
 See [window sizes](WINDOW_LAYOUT.md) for active dimensions and [emulator checks](LOCAL_DEVELOPMENT.md#android-emulator)
 for the compact marquee test. The measurements below belong to the October candidate.
 

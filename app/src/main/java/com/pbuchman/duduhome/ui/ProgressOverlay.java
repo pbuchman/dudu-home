@@ -16,7 +16,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.ContextThemeWrapper;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -65,7 +64,6 @@ public final class ProgressOverlay implements AutoCloseable {
         ProgressBus.subscribe(observer);
         handler.post(tick);
     }
-    private int dp(int value) { return Math.round(value * context.getResources().getDisplayMetrics().density); }
     private void render() {
         if (closed) return;
         ProgressModel.State state = ProgressBus.visible();
@@ -78,13 +76,8 @@ public final class ProgressOverlay implements AutoCloseable {
             if (next == null) { removeInline(); return; }
             if (host != next) {
                 removeInline(); host = next; inline = AutomationBanner.create(activity);
-                host.addView(inline, new FrameLayout.LayoutParams(1, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
-            }
-            int available = host.getWidth() > 0 ? host.getWidth() - host.getPaddingLeft() - host.getPaddingRight()
-                    : activity.getResources().getDisplayMetrics().widthPixels - dp(64);
-            int width = Math.min(dp(720), Math.max(1, available));
-            if (inline.getLayoutParams().width != width) {
-                inline.getLayoutParams().width = width; inline.requestLayout();
+                host.addView(inline, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             AutomationBanner.render(inline, state); return;
         }

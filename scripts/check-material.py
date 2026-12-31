@@ -93,7 +93,15 @@ def check_colors(xml):
         pair(surface, "md_outline", 3)
     for role in ("primary", "primary_container", "error", "error_container", "disabled"):
         pair("md_" + role, "md_on_" + role)
-    for tile in ("gate_sand", "cleaning_mint", "mop_sky"):
+    for surface in ("menu_speed", "menu_idle", "md_progress_panel"):
+        pair(surface, "md_on_surface")
+        pair(surface, "md_on_variant")
+        pair(surface, "md_primary", 3)
+    pair("menu_badge", "cleaning_mint", 3)
+    pair("md_cancel", "md_on_cancel")
+    pair("md_primary_container", "md_on_surface")
+    pair("md_primary_container", "md_primary", 3)
+    for tile in ("gate_sand", "cleaning_mint", "mop_sky", "trip_leaf"):
         pair(tile, "tile_ink")
 
 
@@ -141,11 +149,15 @@ def check_styles(files, styles):
                         ("FormReturn", "wrap_content"), ("ActionTile", "0dp")):
         require(items(name)["layout_width"] == width and items(name)["layout_height"] == "wrap_content",
                 f"Unexpected template dimensions {name}")
-    for style, role in (("DuduButton", "secondary"), ("DuduButton.Filled", "primary"), ("DuduButton.Text", "text")):
+    for style, role in (("DuduButton", "secondary"), ("DuduButton.Filled", "primary"), ("DuduButton.Text", "text"),
+                        ("DuduButton.Cancel", "cancel"), ("DuduButton.Floating", "cancel"), ("DuduButton.Utility", "utility")):
+        ink_role = "secondary" if role == "utility" else role
+        colors = items(style).get("textColor", items("DuduButton")["textColor"] if role == "utility" else None)
         require(items(style)["background"] == "@drawable/button_" + role and
-                items(style)["textColor"] == "@color/command_" + role, f"Check command roles {style}")
+                colors == "@color/command_" + ink_role, f"Check command roles {style}")
         drawable = ET.fromstring(files[f"res/drawable/button_{role}.xml"])
-        fill = {"primary": "primary", "secondary": "high", "text": "clear"}[role]
+        fill = {"primary": "primary", "secondary": "high", "text": "clear",
+                "cancel": "cancel", "utility": "primary_container"}[role]
         palette = []
         for item in drawable.findall("item/selector/item"):
             solid = item.find("shape/solid")
@@ -156,17 +168,40 @@ def check_styles(files, styles):
                 (None, "true", "@color/md_" + fill), (None, None, "@color/md_" + fill)],
                 f"Check pressed, focus and disabled roles for {style}")
         stroke = drawable.find(f"item/selector/item[@{ANDROID}state_focused='true']/shape/stroke")
-        focus = "md_on_primary" if role == "primary" else "md_primary"
+        focus = "md_on_" + role if role in {"primary", "cancel"} else "md_primary"
         require(stroke is not None and stroke.get(ANDROID + "color") == "@color/" + focus
                 and stroke.get(ANDROID + "width") == "3dp", f"Check focus ring {style}")
-        ink = {"primary": "on_primary", "secondary": "on_surface", "text": "primary"}[role]
-        selector = ET.fromstring(files[f"res/color/command_{role}.xml"])
+        ink = {"primary": "on_primary", "secondary": "on_surface", "text": "primary", "cancel": "on_cancel"}[ink_role]
+        selector = ET.fromstring(files[f"res/color/command_{ink_role}.xml"])
         require([(item.get(ANDROID + "state_enabled"), item.get(ANDROID + "color")) for item in selector]
                 == [("false", "@color/md_on_disabled"), (None, "@color/md_" + ink)],
                 f"Check command ink {style}")
 
 
+def check_menu(layout):
+    def ids(parent):
+        return [child.get(ANDROID + "id", "").split("/")[-1] for child in parent]
+
+    require(len(layout) == 1 and layout[0].tag == PACKAGE + ".ui.MenuViewport", "One measured menu viewport required")
+    menu = layout.find(f".//*[@{ANDROID}id='@+id/menu_content']")
+    require(menu is not None and ids(menu) == ["menu_header", "menu_zones", "menu_footer"], "Check menu sections")
+    zones, footer = menu[1], menu[2]
+    require(ids(zones) == ["action_tiles", "navigation_tiles"] and len(zones[0]) == 2
+            and ids(zones[0][0]) == ["open_gate_button", "full_cleaning_button"]
+            and ids(zones[0][1]) == ["full_mop_button", "where_am_i_button"]
+            and zones[1].get(ANDROID + "orientation") == "vertical", "Check two-zone geometry")
+    require(ids(footer) == ["menu_idle", "automation_progress_host"] and
+            footer.get(ANDROID + "minHeight") == "@dimen/menu_footer_height", "Reserve the status and cancel row")
+    for row in zones[0]:
+        for tile in row:
+            caption = tile.find("TextView")
+            require(caption is not None and caption.get(ANDROID + "text", "").startswith("@string/")
+                    and caption.get(ANDROID + "visibility", "visible") == "visible", "Missing action caption")
+
+
 def check_layout(name, layout, spec, slots, styles, owner):
+    if name == "activity_main":
+        check_menu(layout)
     require(layout.tag == spec["root"], f"Wrong root for {name}")
     require(f"setContentView(R.layout.{name})" in owner or f".inflate(R.layout.{name}," in owner,
             f"Missing inflation for {name}")
@@ -235,6 +270,8 @@ def check_token_owner(path, folder, xml):
             kind = node.get("type", node.tag)
             if kind == "dimen" and name.startswith(("target_", "space_", "shape_", "tile_")):
                 require(path == "res/values/dimens.xml", f"Override of protected dimension {name} in {path}")
+            if kind == "dimen" and name.startswith("menu_"):
+                require(path == "res/values/menu.xml", f"Override of protected menu dimension {name} in {path}")
             if kind == "color":
                 require(path == "res/values/colors.xml", f"Override of protected color {name} in {path}")
             if kind == "drawable" and name.startswith("button_"):
@@ -290,6 +327,17 @@ def check(inventory, files, tests, merged=None):
     require(pages == ["assets/speed/index.html"] and re.search(r"<body>\s*</body>", files[pages[0]]),
             "Register visible web content before adding it to the native client")
 
+    viewport = paths["ui/MenuViewport"]
+    require("shortcutsFit(right,available)" in viewport and "footer.getMinimumHeight()" in viewport
+            and "zones.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL)" in viewport,
+            "Check measured menu switch")
+    banner = paths["ui/AutomationBanner"]
+    require("cancel.setEnabled(cancellable)" in banner and "ProgressBus.cancelAttempt(token)" in banner
+            and "AttemptTokentoken=ProgressBus.token(state)" in banner, "Preserve current-attempt cancellation")
+    motion = paths["ui/MaterialUi"]
+    require("if(!android.animation.ValueAnimator.areAnimatorsEnabled())return;" in motion
+            and ".setDuration(160L)" in motion and "OvershootInterpolator" not in motion,
+            "Respect disabled animators and confirmation timing")
     check_colors(files["res/values/colors.xml"])
     styles = {s.attrib["name"]: s for s in ET.fromstring(files["res/values/styles.xml"]).findall("style")}
     check_styles(files, styles)
@@ -355,7 +403,17 @@ def self_test(inventory, files, tests):
     activity = JAVA + "ui/MainActivity.java"
     speed = JAVA + "ui/SpeedTestView.java"
     primary = "res/drawable/button_primary.xml"
+    banner = JAVA + "ui/AutomationBanner.java"
+    material = JAVA + "ui/MaterialUi.java"
     cases = [
+        ({main: files[main].replace('android:text="@string/open_gate"', '')}, "Missing action caption"),
+        ({main: re.sub(r'(@\+id/navigation_tiles"[^>]*android:orientation=")vertical', r'\1horizontal', files[main])},
+         "Check two-zone geometry"),
+        ({main: files[main].replace('@dimen/menu_footer_height', '1dp', 1)}, "Reserve the status and cancel row"),
+        ({banner: files[banner].replace('ProgressBus.cancelAttempt(token)', 'cancel.setEnabled(false)')},
+         "Preserve current-attempt cancellation"),
+        ({material: files[material].replace('areAnimatorsEnabled()', 'alwaysAnimate()')}, "Respect disabled animators"),
+        ({material: files[material].replace('setDuration(160L)', 'setDuration(450L)')}, "Respect disabled animators"),
         ({"res/values/dimens.xml": files["res/values/dimens.xml"].replace('tile_art_inline">64dp', 'tile_art_inline">1dp')},
          "Check inline target"),
         ({"res/values/colors.xml": files["res/values/colors.xml"].replace("#BF142133", "#BFFFFFFF")},

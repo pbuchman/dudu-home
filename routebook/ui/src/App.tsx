@@ -77,70 +77,71 @@ export default function App({
             <MapIcon compact />
             Routebook
           </strong>
-          <span>DUDU7 · prywatna historia</span>
+          <span className="privacy">
+            {!demo && <SymbolIcon name="privacy" />}
+            {demo ? "Dane syntetyczne" : "Prywatne archiwum DUDU7"}
+          </span>
         </div>
-        <span className="privacy">
-          {!demo && <SymbolIcon name="privacy" />}
-          {demo ? "Dane syntetyczne" : "Prywatne archiwum"}
-        </span>
-      </header>
-      <nav className="toolbar" aria-label="Widok historii">
-        <Segments
-          label="Widok"
-          periods={
-            [
-              ["day", "Dzień"],
-              ["live", "Na żywo"],
-              ["range", "Zakres"],
-              ["analytics", "Analizy"],
-            ] as const
-          }
-          selected={analytics ? "analytics" : selection.mode}
-          onSelect={(mode) =>
-            mode === "analytics" ? setAnalytics(true) : selectMode(mode)
-          }
-        />
-        {analytics ? null : selection.mode === "range" ? (
-          <form className="date-form" onSubmit={rangeSubmit}>
-            <label>
-              Od
-              <Field
-                aria-label="Od"
-                type="date"
-                value={draft.from}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, from: e.target.value }))
-                }
-              />
-            </label>
-            <label>
-              Do
-              <Field
-                aria-label="Do"
-                type="date"
-                value={draft.to}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, to: e.target.value }))
-                }
-              />
-            </label>
-            <Action intent="apply">Pokaż zakres</Action>
-          </form>
-        ) : (
-          <Field
-            type="date"
-            aria-label="Wybrany dzień"
-            value={selection.date}
-            onChange={(e) => {
-              if (e.target.value)
-                setSelection((s) => ({ ...s, date: e.target.value }));
-            }}
+        <nav className="toolbar" aria-label="Widok historii">
+          <Segments
+            label="Widok"
+            periods={
+              [
+                ["day", "Dzień"],
+                ["live", "Na żywo"],
+                ["range", "Zakres"],
+                ["analytics", "Analizy"],
+              ] as const
+            }
+            selected={analytics ? "analytics" : selection.mode}
+            onSelect={(mode) =>
+              mode === "analytics" ? setAnalytics(true) : selectMode(mode)
+            }
           />
-        )}
-        <Action intent="refresh" onClick={data.refetch}>
-          Odśwież
-        </Action>
-      </nav>
+          <div className="archive-controls">
+            {analytics ? null : selection.mode === "range" ? (
+              <form className="date-form" onSubmit={rangeSubmit}>
+                <label>
+                  Od
+                  <Field
+                    aria-label="Od"
+                    type="date"
+                    value={draft.from}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, from: e.target.value }))
+                    }
+                  />
+                </label>
+                <label>
+                  Do
+                  <Field
+                    aria-label="Do"
+                    type="date"
+                    value={draft.to}
+                    onChange={(e) =>
+                      setDraft((d) => ({ ...d, to: e.target.value }))
+                    }
+                  />
+                </label>
+                <Action intent="apply">Pokaż zakres</Action>
+              </form>
+            ) : (
+              <Field
+                type="date"
+                aria-label="Wybrany dzień"
+                value={selection.date}
+                onChange={(e) => {
+                  if (e.target.value)
+                    setSelection((s) => ({ ...s, date: e.target.value }));
+                }}
+              />
+            )}
+            <Action intent="refresh" onClick={data.refetch}>
+              Odśwież
+            </Action>
+          </div>
+        </nav>
+      </header>
       {validation && !analytics ? (
         <Feedback kind="error">{validation}</Feedback>
       ) : null}

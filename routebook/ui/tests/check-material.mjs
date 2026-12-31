@@ -243,6 +243,60 @@ for (const match of css.matchAll(/var\((--[\w-]+)/g))
 for (const file of entries.filter((f) => /\.[jt]sx?$/.test(f)))
   inspect(file, read("src/" + file));
 assert(inspect("example.tsx", read("tests/example.tsx")).has("Dashboard"));
+// Every pressed choice must share a non-color selection cue. Both the
+// shape transition and the check motion use the reduced-motion duration.
+function checkSelection(source, palette, composition) {
+  const tree = parse(source, {
+    sourceType: "module",
+    plugins: ["typescript", "jsx"],
+  });
+  const choices = new Set();
+  for (const statement of tree.program.body) {
+    const component = statement.declaration;
+    if (component?.type !== "FunctionDeclaration") continue;
+    walk(component.body, (node) => {
+      if (node.type !== "JSXElement") return;
+      const { name, attributes } = node.openingElement;
+      if (
+        name.name !== "button" ||
+        !attributes.some((attr) => attr.name?.name === "aria-pressed")
+      )
+        return;
+      assert(
+        node.children.some(
+          (child) => child.openingElement?.name.name === "SelectionMark",
+        ),
+        component.id.name + ": missing selection mark",
+      );
+      choices.add(component.id.name);
+    });
+  }
+  assert(choices.has("Segments") && choices.has("JourneyRow"));
+  assert.match(palette, /--selection:\s*280ms;/);
+  const reduced =
+    palette.match(
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*:root\s*\{([^}]+)\}/,
+    )?.[1] ?? "";
+  for (const token of ["selection", "transition"])
+    assert(
+      reduced.includes("--" + token + ": 0ms;"),
+      "missing reduced " + token,
+    );
+  assert.match(composition, /animation:\s*select-mark var\(--selection\)/);
+  assert.match(composition, /border-radius var\(--selection\)/);
+}
+const sharedSource = read("src/material.tsx");
+checkSelection(sharedSource, theme, css);
+assert.throws(
+  () =>
+    checkSelection(sharedSource.replace("<SelectionMark />", ""), theme, css),
+  /missing selection mark/,
+);
+assert.throws(
+  () =>
+    checkSelection(sharedSource, theme.replace("--selection: 0ms;", ""), css),
+  /missing reduced selection/,
+);
 const app = read("src/App.tsx");
 for (const violation of [
   "<button/>",
@@ -361,6 +415,8 @@ for (const block of theme.matchAll(/:root\s*\{([^}]+)\}/g)) {
   ])
     check("on-" + bg, bg);
   check("primary", "primary-container", 3);
+  check("historical", "historical-container");
+  check("historical", "surface-high");
 }
 
 assert.deepEqual(schemes, ["light", "dark"]);

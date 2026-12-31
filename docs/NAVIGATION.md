@@ -1,8 +1,10 @@
 # Three private Google Maps navigation slots
 
 Dudu Home supports up to twelve destinations per navigation slot. Slot order is
-always 1, 2, 3. Zero destinations shows the existing empty tile; one opens Maps directly;
-two or more opens a modal in file order. The list length determines behavior, without a toggle.
+always 1, 2, 3. The shortcuts run down the right side above the internet test
+or follow the four main actions in a narrow [window](WINDOW_LAYOUT.md).
+An empty slot explains how to set it up. One destination opens Maps directly.
+Two or more open a chooser in file order. Closing it returns focus to the shortcut.
 The modal dims and blocks the underlying app; X, Back and outside touch cancel without navigating.
 Long lists scroll with a fixed header/close control. Destination rows show a name, optional
 address and generic pin. Only choosing a row requests Maps. All three navigation slots support

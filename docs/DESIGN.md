@@ -3,8 +3,11 @@
 Use the [Material 3 guide](MATERIAL.md) for shared styles, layout, controls and
 accessibility. The [gallery](UI_GALLERY.md) shows the current app and the older
 illustrated menu. Keep the navy night palette, home-and-spark launcher mark,
-sand gate, mint cleaning and sky mop. Preserve four actions above the three
-navigation shortcuts and manual internet test on radio-size screens.
+sand gate, mint cleaning and sky mop. Place the four actions in a 2 × 2
+grid beside three navigation shortcuts and the manual internet test on the radio.
+The [two-zone composition](MATERIAL.md#two-zones-on-the-radio) uses joined
+corners on adjacent items. Distinguish the two cleaning commands by their
+silhouette and verb even when the colour is hard to see.
 
 ## Choose a picture
 
@@ -36,7 +39,7 @@ surroundings and no baked-in labels or brand marks. Never use a private location
 recording or customer screenshot as input. Historical generation prompts remain
 in Git history.
 
-Inspect the result on both rows at radio width and in the narrow stacked layout.
+Inspect the result in both zones at radio width and in the narrow stacked layout.
 Check enlarged text, keyboard focus, touch targets and transparency against the
 real tile colors. Run the [window checks](WINDOW_LAYOUT.md), review synthetic
 captures and metadata, and update the [inventory](android-views.json) and

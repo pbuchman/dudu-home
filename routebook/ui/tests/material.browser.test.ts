@@ -157,7 +157,57 @@ for (const scheme of ["light", "dark"] as const) {
       await button("Pokaż zakres").click();
       await expect(page.getByRole("alert")).toBeVisible();
       await capture("invalid");
-      const h = await harness(page, { multiple: true });
+      const h = await harness(page, { rows: 2 });
+      const plot = page.getByRole("slider", {
+        name: "Kursor wykresu prędkości",
+      });
+      await page.keyboard.press("Tab");
+      await plot.focus();
+      await expect(plot).toBeFocused();
+      const hatchContrast = await page
+        .locator(".speed-chart")
+        .evaluate((chart) => {
+          const plot = chart.querySelector("svg[role=slider]")!;
+          const rect = plot.getBoundingClientRect();
+          const style = getComputedStyle(plot);
+          if (
+            !plot.matches(":focus-visible") ||
+            parseFloat(style.outlineWidth) < 3
+          )
+            throw new Error("Missing keyboard focus ring on chart");
+          const ring =
+            parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+          if (
+            rect.left -
+              chart.querySelector(".chart-scale")!.getBoundingClientRect()
+                .right <
+              ring ||
+            chart.querySelector(".chart-axis")!.getBoundingClientRect().top -
+              rect.bottom <
+              ring
+          )
+            throw new Error("Chart focus overlaps the scale");
+          const rgb = (paint: string) => paint.match(/[\d.]+/g)!.map(Number);
+          const band = getComputedStyle(chart.querySelector(".chart-band")!);
+          const hatch = getComputedStyle(chart.querySelector(".chart-hatch")!);
+          const alpha = Number(band.fillOpacity);
+          const fill = rgb(band.fill);
+          const background = rgb(getComputedStyle(chart).backgroundColor).map(
+            (channel, i) => (1 - alpha) * channel + alpha * fill[i],
+          );
+          function luminance(channels: number[]) {
+            const [r, g, b] = channels.map((channel) => {
+              const v = channel / 255;
+              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          }
+          const a = luminance(background);
+          const b = luminance(rgb(hatch.stroke));
+          return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        });
+      expect(hatchContrast).toBeGreaterThanOrEqual(3);
+      await plot.blur();
       await page.evaluate(() => scrollTo(0, 0));
       await capture("diary");
       await page.locator(".journey-row").nth(1).click();
@@ -187,7 +237,12 @@ for (const scheme of ["light", "dark"] as const) {
       expect(writes).toBe(1);
       await capture("conflict");
       await button("Anuluj").click();
+      await expect(plot).toBeVisible();
+      const release = h.holdSummary();
       await button("Odśwież analizy").click();
+      await expect(plot).toHaveCount(0);
+      release();
+      await expect(plot).toBeVisible();
       await expect(page.locator(".journey-row").nth(1)).toHaveAttribute(
         "aria-pressed",
         "true",

@@ -16,7 +16,7 @@
             <TextView android:textAppearance="@style/Type.Support" android:accessibilityLiveRegion="polite" android:id="@id/banner_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="5dp" />
             <ProgressBar android:id="@id/banner_progress" style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="9dp"
+                android:layout_width="match_parent" android:layout_height="6dp" android:progressDrawable="@drawable/progress_track" android:layout_marginTop="9dp"
                 android:indeterminate="false" android:max="1000" />
         </LinearLayout>
     </ScrollView>

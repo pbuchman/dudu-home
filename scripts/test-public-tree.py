@@ -34,6 +34,13 @@ class PrivacyChecks(unittest.TestCase):
                 return subprocess.run(['python3', str(root/'scripts/check-public-tree.py'),
                     '--private-navigation', str(source), *args], capture_output=True)
             self.assertEqual(scan('--all-history').returncode, 0)
+            # Prove frame boundaries survive arbitrary binary content, including
+            # an empty file, and a message-only match survives later commits.
+            (root/'first.dat').write_bytes(b'\0\nblob 100\n\xff\0')
+            (root/'second.dat').write_bytes(b'')
+            git('add', '.')
+            git('commit', '-qm', 'Binary fixtures')
+            self.assertEqual(scan('--all-history').returncode, 0)
             fixture.write_text('dependency ^10.4.0')
             self.assertEqual(scan('--working-tree').returncode, 0)
             for address in ('10' + '.23.45.67', '192' + '.168.45.67'):
@@ -80,11 +87,22 @@ class PrivacyChecks(unittest.TestCase):
                 artifact.write_text('Generated map fixture')
                 self.assertNotEqual(scan('--working-tree').returncode, 0)
                 artifact.unlink()
+            git('commit', '--allow-empty', '-qm', 'Synthetic subject', '-m', 'FixtureHiddenValue')
+            git('commit', '--allow-empty', '-qm', 'Unrelated synthetic update')
+            report = scan('--all-history')
+            self.assertNotEqual(report.returncode, 0)
+            self.assertIn(b'REJECTED commit-message:', report.stdout)
+            self.assertNotIn(b'FixtureHiddenValue', report.stdout + report.stderr)
             fixture.write_text('FixtureHiddenValue')
             git('add', '.'); git('commit', '-qm', 'Synthetic leak')
             fixture.write_text('Public fixture'); git('add', '.'); git('commit', '-qm', 'Remove synthetic leak')
             self.assertEqual(scan().returncode, 0)
-            self.assertNotEqual(scan('--all-history').returncode, 0)
+            report = scan('--all-history')
+            self.assertNotEqual(report.returncode, 0)
+            self.assertIn(b'REJECTED test-fixture.txt:', report.stdout)
+            missing = git('hash-object', str(source)).strip().decode()
+            git('update-index', '--add', '--cacheinfo', '100644,' + missing + ',absent.txt')
+            self.assertNotEqual(scan().returncode, 0)
 
 
 if __name__ == '__main__': unittest.main()

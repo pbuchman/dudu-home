@@ -56,7 +56,7 @@ final class SpeedTestView extends FrameLayout {
         // The dashboard is capped at 820dp. A wide radio with enlarged text can
         // still need the same vertical metric layout as a split window.
         float readingWidth = Math.min(width, 880) / Math.max(1f, config.fontScale);
-        compact = readingWidth < 660;
+        compact = readingWidth < 660 || config.screenHeightDp < 600;
         narrow = readingWidth < 430;
         stacked = readingWidth < 300;
         int inset = space(compact ? R.dimen.space_panel : R.dimen.space_section);
@@ -86,13 +86,20 @@ final class SpeedTestView extends FrameLayout {
         ImageView gauge = new ImageView(context);
         gauge.setImageResource(R.drawable.art_speed);
         gauge.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int gaugeSize = dp(compact ? 40 : 56);
+        int gaugeSize = dp(compact ? 44 : 64);
+        gauge.setBackgroundResource(R.drawable.panel);
+        gauge.setBackgroundTintList(ColorStateList.valueOf(color(R.color.mop_sky)));
+        int rim = space(R.dimen.space_related);
+        gauge.setPadding(rim, rim, rim, rim);
         brand.addView(gauge, new LinearLayout.LayoutParams(gaugeSize, gaugeSize));
         TextView title = label(compact ? R.style.Type_Section : R.style.Type_Headline);
         title.setText(R.string.speed_title);
         MaterialUi.heading(title);
         spaceLeft(brand, title, 12);
         LinearLayout connection = row();
+        connection.setBackgroundResource(R.drawable.panel);
+        int side = space(R.dimen.space_panel);
+        connection.setPadding(side, rim, side, rim);
         addSpaced(header, connection, WRAP, narrow ? 8 : 0);
         networkIcon = new ImageView(context);
         networkIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -121,30 +128,25 @@ final class SpeedTestView extends FrameLayout {
         for (int i = 0; i < segments.length; i++) {
             segments[i] = new View(context);
             segments[i].setBackgroundResource(R.drawable.panel);
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(4), 1f);
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(8), 1f);
             size.setMarginStart(i == 0 ? 0 : dp(6));
             timeline.addView(segments[i], size);
         }
 
         LinearLayout table = new LinearLayout(context);
         table.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        table.setBackgroundResource(R.drawable.panel);
-        int tablePadding = inset;
-        table.setPadding(narrow ? tablePadding : 0, narrow ? 0 : tablePadding,
-                narrow ? tablePadding : 0, narrow ? 0 : tablePadding);
+        table.setBaselineAligned(false);
         addSpaced(readings, table, MATCH, 16);
         download = metric(table, R.string.speed_download, R.drawable.speed_screen_download,
-                R.id.speed_download_value, R.string.speed_mbps);
-        divider(table);
+                R.id.speed_download_value, R.string.speed_mbps, R.drawable.panel_first, R.color.cleaning_mint);
         upload = metric(table, R.string.speed_upload, R.drawable.speed_screen_upload,
-                R.id.speed_upload_value, R.string.speed_mbps);
-        divider(table);
+                R.id.speed_upload_value, R.string.speed_mbps, R.drawable.panel, R.color.mop_sky);
         ping = metric(table, R.string.speed_ping, R.drawable.speed_screen_ping,
-                R.id.speed_ping_value, R.string.speed_ms);
+                R.id.speed_ping_value, R.string.speed_ms, R.drawable.panel_last, R.color.gate_sand);
 
         error = stacked ? column() : row();
-        error.setBackgroundResource(R.drawable.panel);
-        error.setPadding(tablePadding, tablePadding, tablePadding, tablePadding);
+        error.setBackgroundResource(R.drawable.sheet);
+        error.setPadding(inset, inset, inset, inset);
         error.setMinimumHeight(dp(compact ? 116 : 148));
         addSpaced(content, error, MATCH, compact ? 16 : 24);
         errorIcon = new ImageView(context);
@@ -172,7 +174,9 @@ final class SpeedTestView extends FrameLayout {
         cancel = button(footer, R.id.speed_cancel, R.string.speed_cancel, R.drawable.speed_screen_close, 0, onCancel);
         retry = button(footer, R.id.speed_retry, R.string.speed_retry, R.drawable.speed_screen_retry, 0, onRetry);
         back = button(footer, R.id.speed_back, R.string.speed_back, R.drawable.speed_screen_back, 8, onBack);
-        styleCommand(cancel, Command.TEXT);
+        styleCommand(cancel, Command.CANCEL);
+        cancel.setMinimumHeight(space(R.dimen.target_cancel));
+        cancel.setMinimumWidth(space(R.dimen.target_cancel));
         running();
     }
 
@@ -272,22 +276,32 @@ final class SpeedTestView extends FrameLayout {
     }
 
     private void recolor(Metric metric, boolean active) {
-        int color = color(active ? R.color.md_primary : R.color.md_on_variant);
+        metric.cell.setBackgroundTintList(ColorStateList.valueOf(color(
+                active ? R.color.md_primary_container : R.color.md_high)));
+        int color = color(active ? R.color.md_on_primary_container : metric.accent);
         metric.label.setTextColor(color);
         Drawable[] icons = metric.label.getCompoundDrawablesRelative();
         if (icons[0] != null) icons[0].setTint(color);
     }
 
-    private record Metric(TextView label, TextView value, int unit, TextAppearanceSpan unitStyle) { }
+    private record Metric(LinearLayout cell, TextView label, TextView value, int unit,
+                          TextAppearanceSpan unitStyle, int accent) { }
 
-    private Metric metric(LinearLayout table, int name, int icon, int valueId, int unit) {
+    private Metric metric(LinearLayout table, int name, int icon, int valueId, int unit, int shape, int accent) {
         boolean inline = narrow && !stacked;
         LinearLayout cell = inline ? row() : column();
-        int horizontal = narrow ? 0 : space(compact ? R.dimen.space_row : R.dimen.space_panel);
-        int vertical = narrow ? space(R.dimen.space_related) : 0;
+        cell.setBackgroundResource(shape);
+        cell.setGravity(Gravity.CENTER_VERTICAL);
+        int horizontal = space(compact ? R.dimen.space_row : R.dimen.space_panel);
+        int vertical = space(compact ? R.dimen.space_row : R.dimen.space_section);
         cell.setPadding(horizontal, vertical, horizontal, vertical);
-        table.addView(cell, narrow ? new LinearLayout.LayoutParams(MATCH, WRAP)
-                : new LinearLayout.LayoutParams(0, WRAP, 1f));
+        var cellSize = narrow ? new LinearLayout.LayoutParams(MATCH, WRAP)
+                : new LinearLayout.LayoutParams(0, MATCH, 1f);
+        if (table.getChildCount() > 0) {
+            if (narrow) cellSize.topMargin = space(R.dimen.space_related);
+            else cellSize.setMarginStart(space(R.dimen.space_related));
+        }
+        table.addView(cell, cellSize);
 
         TextView metricLabel = label(compact ? R.style.Type_Small : R.style.Type_Message);
         metricLabel.setText(name);
@@ -305,13 +319,7 @@ final class SpeedTestView extends FrameLayout {
         }
         TextAppearanceSpan unitStyle = new TextAppearanceSpan(getContext(),
                 compact ? R.style.Type_Small : R.style.Type_Support);
-        return new Metric(metricLabel, value, unit, unitStyle);
-    }
-
-    private void divider(LinearLayout table) {
-        View line = new View(getContext());
-        line.setBackgroundColor(color(R.color.md_outline_variant));
-        table.addView(line, new LinearLayout.LayoutParams(narrow ? MATCH : dp(1), narrow ? dp(1) : MATCH));
+        return new Metric(cell, metricLabel, value, unit, unitStyle, accent);
     }
 
     private Button button(LinearLayout parent, int id, int text, int icon, int margin, Runnable click) {
