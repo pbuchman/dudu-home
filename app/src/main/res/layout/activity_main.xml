@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/background_gradient">
-    <ScrollView
+    <com.pbuchman.duduhome.ui.MenuViewport
         android:defaultFocusHighlightEnabled="false"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -25,9 +25,9 @@
                 android:gravity="start"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <LinearLayout android:id="@+id/menu_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                <LinearLayout android:id="@+id/menu_header" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/menu_header_height"
                     android:orientation="horizontal" android:gravity="center_vertical">
-                    <ImageView android:layout_width="56dp" android:layout_height="56dp"
+                    <ImageView android:layout_width="@dimen/menu_logo" android:layout_height="@dimen/menu_logo"
                         android:src="@drawable/ic_launcher" android:importantForAccessibility="no" />
                     <LinearLayout android:layout_width="0dp" android:layout_weight="1"
                         android:layout_height="wrap_content" android:layout_marginStart="@dimen/space_panel" android:orientation="vertical">
@@ -38,45 +38,63 @@
                         android:layout_height="wrap_content"
                         android:text="@string/settings" />
                 </LinearLayout>
-                <FrameLayout android:id="@+id/automation_progress_host" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-                <LinearLayout android:id="@+id/action_tiles" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_panel" android:orientation="horizontal" android:gravity="top" android:baselineAligned="false">
-                    <LinearLayout android:id="@+id/open_gate_button" style="@style/ActionTile"
-                        android:background="@drawable/tile_gate" android:contentDescription="@string/open_gate">
-                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_gate" />
-                        <TextView style="@style/TileTitle" android:text="@string/open_gate" />
+                <LinearLayout android:id="@+id/menu_zones" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_panel"
+                    android:orientation="horizontal" android:baselineAligned="false">
+                    <LinearLayout android:id="@+id/action_tiles" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:orientation="vertical">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:orientation="horizontal" android:baselineAligned="false">
+                            <LinearLayout android:id="@+id/open_gate_button" style="@style/ActionTile"
+                                android:background="@drawable/tile_gate" android:contentDescription="@string/open_gate">
+                                <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_gate" />
+                                <TextView style="@style/TileTitle" android:text="@string/open_gate" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/full_cleaning_button" style="@style/ActionTile"
+                                android:background="@drawable/tile_cleaning"
+                                android:contentDescription="@string/full_cleaning">
+                                <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_cleaning" />
+                                <TextView style="@style/TileTitle" android:text="@string/cleaning_name" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/space_row"
+                            android:orientation="horizontal" android:baselineAligned="false">
+                            <LinearLayout android:id="@+id/full_mop_button" style="@style/ActionTile"
+                                android:background="@drawable/tile_mop"
+                                android:contentDescription="@string/full_mop">
+                                <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_mop" />
+                                <TextView style="@style/TileTitle" android:text="@string/mop_name" />
+                            </LinearLayout>
+                            <LinearLayout android:id="@+id/where_am_i_button" style="@style/ActionTile"
+                                android:background="@drawable/tile_trip"
+                                android:contentDescription="@string/trip_title">
+                                <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_navigation_pin" />
+                                <TextView style="@style/TileTitle" android:text="@string/trip_title" />
+                            </LinearLayout>
+                        </LinearLayout>
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/full_cleaning_button" style="@style/ActionTile"
-                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_cleaning"
-                        android:contentDescription="@string/full_cleaning">
-                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_cleaning" />
-                        <TextView style="@style/TileTitle" android:text="@string/cleaning_name" />
-                    </LinearLayout>
-                    <LinearLayout android:id="@+id/full_mop_button" style="@style/ActionTile"
-                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_mop"
-                        android:contentDescription="@string/full_mop">
-                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_mop" />
-                        <TextView style="@style/TileTitle" android:text="@string/mop_name" />
-                    </LinearLayout>
-                    <LinearLayout android:id="@+id/where_am_i_button" style="@style/ActionTile"
-                        android:layout_marginStart="@dimen/space_panel" android:background="@drawable/tile_cleaning"
-                        android:contentDescription="@string/trip_title">
-                        <ImageView android:contentDescription="@null" style="@style/TileIllustration" android:src="@drawable/art_navigation_pin" />
-                        <TextView style="@style/TileTitle" android:text="@string/trip_title" />
-                    </LinearLayout>
+                    <LinearLayout android:id="@+id/navigation_tiles" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:orientation="vertical"
+                        android:baselineAligned="false" />
                 </LinearLayout>
-                <TextView android:textAppearance="@style/Type.Section" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_panel" android:text="@string/navigation_title" />
-                <LinearLayout android:id="@+id/navigation_tiles" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_row"
-                    android:orientation="horizontal" android:baselineAligned="false" />
-                <TextView android:textAppearance="@style/Type.Support"
-                    android:id="@+id/automation_status"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_panel"
-                    android:gravity="start" />
+                <FrameLayout android:id="@+id/menu_footer" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="@dimen/menu_footer_height"
+                    android:layout_marginTop="@dimen/space_panel">
+                    <LinearLayout android:id="@+id/menu_idle" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:minHeight="@dimen/menu_footer_height"
+                        android:orientation="horizontal" android:gravity="center_vertical"
+                        android:padding="@dimen/space_panel" android:background="@drawable/menu_idle">
+                        <ImageView android:layout_width="@dimen/menu_badge" android:layout_height="@dimen/menu_badge"
+                            android:background="@drawable/menu_badge" android:src="@drawable/menu_bolt"
+                            android:padding="@dimen/space_row" android:importantForAccessibility="no" />
+                        <TextView android:id="@+id/automation_status" android:textAppearance="@style/Type.Section"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/space_panel" android:accessibilityLiveRegion="polite" />
+                    </LinearLayout>
+                    <FrameLayout android:id="@+id/automation_progress_host" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_gravity="center_vertical" />
+                </FrameLayout>
             </LinearLayout>
             <com.pbuchman.duduhome.ui.FormPanel android:id="@+id/roborock_setup_content"
                 style="@style/Form" android:visibility="gone">
@@ -105,38 +123,46 @@
             </com.pbuchman.duduhome.ui.FormPanel>
             <LinearLayout
                 android:id="@+id/call_status_content"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
+                android:padding="@dimen/space_section"
+                android:background="@drawable/sheet"
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:orientation="vertical">
-                <ImageView android:id="@+id/action_illustration" android:layout_width="@dimen/action_art_width"
-                    android:layout_height="@dimen/action_art_height" android:src="@drawable/art_gate"
-                    android:scaleType="fitCenter" android:importantForAccessibility="no" />
-                <FrameLayout
-                    android:layout_width="@dimen/action_indicator_size"
-                    android:layout_height="@dimen/action_indicator_size">
-                    <ProgressBar
-                        android:id="@+id/progress"
-                        style="?android:attr/progressBarStyleLarge"
-                        android:layout_width="@dimen/action_progress_size"
-                        android:layout_height="@dimen/action_progress_size"
-                        android:layout_gravity="center"
-                        android:indeterminate="true"
-                        android:indeterminateTint="@color/md_primary" />
-                    <ImageView
-                        android:id="@+id/status_icon"
-                        android:layout_width="@dimen/action_icon_size"
-                        android:layout_height="@dimen/action_icon_size"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/success_icon_description"
-                        android:visibility="gone" />
-                </FrameLayout>
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:gravity="center" android:orientation="horizontal">
+                    <ImageView android:id="@+id/action_illustration" android:layout_width="@dimen/action_art_width"
+                        android:layout_weight="1"
+                        android:layout_height="@dimen/action_art_height" android:src="@drawable/art_gate"
+                        android:scaleType="fitCenter" android:importantForAccessibility="no" />
+                    <FrameLayout
+                        android:layout_marginStart="@dimen/space_row"
+                        android:layout_width="@dimen/action_indicator_size"
+                        android:layout_height="@dimen/action_indicator_size">
+                        <ProgressBar
+                            android:id="@+id/progress"
+                            style="?android:attr/progressBarStyleLarge"
+                            android:layout_width="@dimen/action_progress_size"
+                            android:layout_height="@dimen/action_progress_size"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:indeterminateTint="@color/md_primary" />
+                        <ImageView
+                            android:id="@+id/status_icon"
+                            android:layout_width="@dimen/action_icon_size"
+                            android:layout_height="@dimen/action_icon_size"
+                            android:layout_gravity="center"
+                            android:contentDescription="@string/success_icon_description"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </LinearLayout>
                 <TextView android:textAppearance="@style/Type.Headline" android:accessibilityLiveRegion="polite"
                     android:id="@+id/status_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/action_title_gap"
                     android:gravity="center"
+                    android:minWidth="520dp"
                     android:maxWidth="720dp"
                     android:text="@string/state_starting" />
                 <TextView android:textAppearance="@style/Type.Body"
@@ -172,5 +198,5 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </ScrollView>
+    </com.pbuchman.duduhome.ui.MenuViewport>
 </FrameLayout>

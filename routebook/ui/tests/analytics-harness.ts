@@ -2,18 +2,28 @@ import { expect, type Page } from "@playwright/test";
 import { analyticsFixture, device } from "./analytics-fixture";
 export async function harness(
   page: Page,
-  { map = false, empty = false, slow = 0, multiple = false } = {},
+  {
+    map = false,
+    empty = false,
+    slow = 0,
+    rows = 1,
+    day = "",
+    fixtures = analyticsFixture(),
+  } = {},
 ) {
-  const fixtures = analyticsFixture();
-  if (multiple)
+  for (let n = 2; n <= rows; n++)
     fixtures.summary.journeys.push({
       ...fixtures.summary.journeys[0],
-      journey_id: "40000000-0000-4000-8000-000000000002",
+      journey_id: `40000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
       end: {
         ...fixtures.summary.journeys[0].end,
-        place: { ...fixtures.summary.places[1], name: "Miejsce Gamma" },
+        place: {
+          ...fixtures.summary.places[1],
+          name: n === 2 ? "Miejsce Gamma" : `Miejsce ${n}`,
+        },
       },
     });
+  let summaryGate: Promise<void> | undefined;
   let sourceRevision = 1,
     metadataRevision = 0,
     summaryRequests = 0;
@@ -133,6 +143,7 @@ export async function harness(
       });
     if (url.pathname === "/v1/analytics") {
       summaryRequests++;
+      if (summaryGate) await summaryGate;
       dates.push({
         from: url.searchParams.get("from"),
         to: url.searchParams.get("to"),
@@ -167,6 +178,7 @@ export async function harness(
     return route.fulfill({ status: 404, json: { code: "not_found" } });
   });
   await page.goto("/");
+  if (day) await page.getByLabel("Wybrany dzień", { exact: true }).fill(day);
   await page.getByRole("button", { name: "Analizy", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Dziennik podróży" }),
@@ -179,6 +191,17 @@ export async function harness(
     writes,
     dates,
     requests: () => summaryRequests,
+    holdSummary: () => {
+      let release!: () => void;
+      summaryGate = new Promise<void>((done) => {
+        release = done;
+      });
+      return release;
+    },
+    renameDestination: (name: string) => {
+      fixtures.summary.places[1].name = name;
+      metadataRevision++;
+    },
     update: async () => {
       sourceRevision++;
       await page.evaluate(

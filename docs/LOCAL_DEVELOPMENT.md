@@ -74,6 +74,14 @@ the radio's Java protocol against shared fixtures. Run the separate server, data
 browser checks in the component guide. Public scans cannot check private values or pixels.
 Follow the [contribution checklist](../CONTRIBUTING.md) before publication.
 
+The public-tree check reads binary objects with one `git cat-file --batch`
+process. It checks each object ID, type, byte count and terminator, compares
+the commit set with `git rev-list --all` and inspects every revision's paths.
+A missing object or a changing commit set fails the check. Repair the local
+checkout or finish the concurrent Git operation before repeating both scans.
+The local [private configuration check](NAVIGATION.md#privacy-and-verification)
+and manual pixel review still apply.
+
 ## Android emulator
 
 Create a new phone AVD in Android Studio Device Manager with API 36, a host-compatible
@@ -132,7 +140,12 @@ CI exercises this path on API 33. A pass reports `PASS: focused trip marquee`.
 bash scripts/run-trip-overlay-check.sh "$DUDU_EMULATOR_SERIAL"
 ```
 
-For UI work follow [Material 3](MATERIAL.md) and [gallery reproduction](UI_GALLERY.md).
+For UI work follow [Material 3 Expressive](MATERIAL.md) and [gallery reproduction](UI_GALLERY.md).
+Run `python3 scripts/test-capture-profiles.py` to check the release folder
+against the installed version and code. Use `--release` for 1.7.0 / 41.
+Keep the historical 1.6.0 / 40 output separate. Run the five window profiles
+on a disposable emulator and compare keyboard and cancellation behavior with
+animations enabled and disabled. A static capture alone cannot verify timing.
 For the internet test use the emulator's local HTTPS fixture. An explicit live
 measurement uses real network data. Keep the [Cloudflare license](../app/src/main/assets/speed/LICENSE.cloudflare-speedtest)
 and verify the distribution when replacing the bundled client.

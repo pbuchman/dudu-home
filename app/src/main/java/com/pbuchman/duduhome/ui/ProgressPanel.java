@@ -26,6 +26,12 @@ public final class ProgressPanel extends PanelDragLayout {
         int actionWidth = cancel.getVisibility() == GONE ? 0 : cancel.getMeasuredWidth() + dp(16);
         // Text follows Android's font setting. Move the action below before it squeezes the message.
         boolean stacked = actionWidth > 0 && width - actionWidth < dp(260) * getResources().getConfiguration().fontScale;
+        // The large badge in the inline strip is decorative. Preserve a whole text column first.
+        if (!Boolean.TRUE.equals(getTag(R.id.banner_icon))) {
+            int messageWidth = stacked ? width : width - actionWidth;
+            findViewById(R.id.banner_icon).setVisibility(
+                    messageWidth < dp(340) * getResources().getConfiguration().fontScale ? GONE : VISIBLE);
+        }
         setOrientation(stacked ? VERTICAL : HORIZONTAL);
         LinearLayout.LayoutParams action = (LinearLayout.LayoutParams) cancel.getLayoutParams();
         action.setMarginStart(stacked ? 0 : dp(16)); action.topMargin = stacked ? dp(10) : 0;

@@ -27,7 +27,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.view.WindowManager;
-import android.view.animation.OvershootInterpolator;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -130,23 +130,7 @@ public final class MainActivity extends Activity {
             manualAction(HomeAction.MOP);
         });
         findViewById(R.id.where_am_i_button).setOnClickListener(view -> requestTrip());
-        findViewById(R.id.settings_button).setOnClickListener(view -> {
-            if (busyNotice()) return;
-            ContentDialogs.show(this, new android.app.AlertDialog.Builder(this).setTitle(R.string.settings)
-                    .setItems(new String[]{"Numer bramy", "Dane dostępowe Roborock", "Lokalizacja",
-                            getString(R.string.yanosik_notification_access), getString(R.string.navigation_import), "Dane map OSM"}, (dialog, which) -> {
-                        if (which == 5) ContentDialogs.show(this, new android.app.AlertDialog.Builder(this).setTitle("Dane map")
-                                .setMessage("© OpenStreetMap contributors · ODbL 1.0\nopenstreetmap.org/copyright\nPakiet: Geofabrik. Online: Photon, bez gwarancji dostępności.").setPositiveButton("OK", null));
-                        else if (which == 0) { returnToMenu = true; showNumberSetup(); }
-                        else if (which == 1) showRoborockSetup(false);
-                        else if (which == 4) navigation.pick();
-                        else if (which == 3) showYanosikAccess();
-                        else ContentDialogs.show(this, new android.app.AlertDialog.Builder(this).setTitle("Lokalizacja")
-                                .setMessage(HomeConfiguration.load(this) == null ? "Brak konfiguracji GPS. Dostarcz prywatny plik instalatorem."
-                                        : "Konfiguracja GPS zainstalowana. Zmiany przez prywatny plik instalatora.")
-                                .setPositiveButton("OK", null));
-                    }));
-        });
+        findViewById(R.id.settings_button).setOnClickListener(view -> showSettings());
         findViewById(R.id.cancel_number_button).setOnClickListener(view -> { hideKeyboard(); showMenu(); });
         findViewById(R.id.cancel_roborock_button).setOnClickListener(view -> showMenu());
         findViewById(R.id.save_roborock_button).setOnClickListener(view -> {
@@ -240,7 +224,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onConfigurationChanged(android.content.res.Configuration config) {
         super.onConfigurationChanged(config); prepareActionTiles(); prepareActionStatus();
-        if (navigation != null) navigation.render(config.screenWidthDp);
+        if (navigation != null) navigation.render();
     }
 
     private void prepareActionStatus() {
@@ -260,6 +244,47 @@ public final class MainActivity extends Activity {
         android.view.ViewGroup.LayoutParams size = view.getLayoutParams();
         size.width = getResources().getDimensionPixelSize(width); size.height = getResources().getDimensionPixelSize(height);
         view.setLayoutParams(size);
+    }
+
+    private enum Setting {
+        GATE(R.string.settings_gate), ROBOT(R.string.settings_robot), LOCATION(R.string.settings_location),
+        MEDIA(R.string.yanosik_notification_access), IMPORT(R.string.navigation_import), MAPS(R.string.settings_maps);
+
+        final int label;
+        Setting(int label) { this.label = label; }
+    }
+
+    private void showSettings() {
+        if (busyNotice()) return;
+        var builder = new android.app.AlertDialog.Builder(this).setTitle(R.string.settings);
+        var choices = new ArrayAdapter<Setting>(builder.getContext(), android.R.layout.select_dialog_item, Setting.values()) {
+            @Override public boolean hasStableIds() { return true; }
+            @Override public long getItemId(int position) { return getItem(position).label; }
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                TextView label = (TextView) super.getView(position, recycled, parent);
+                label.setText(getItem(position).label);
+                label.setSingleLine(false);
+                label.setEllipsize(null);
+                return label;
+            }
+        };
+        ContentDialogs.show(this, builder.setAdapter(choices, (dialog, position) -> openSetting(choices.getItem(position))));
+    }
+
+    private void openSetting(Setting setting) {
+        switch (setting) {
+            case GATE -> { returnToMenu = true; showNumberSetup(); }
+            case ROBOT -> showRoborockSetup(false);
+            case LOCATION -> ContentDialogs.show(this, new android.app.AlertDialog.Builder(this).setTitle(R.string.settings_location)
+                    .setMessage(HomeConfiguration.load(this) == null ? "Brak konfiguracji GPS. Dostarcz prywatny plik instalatorem."
+                            : "Konfiguracja GPS zainstalowana. Zmiany przez prywatny plik instalatora.")
+                    .setPositiveButton("OK", null));
+            case MEDIA -> showYanosikAccess();
+            case IMPORT -> navigation.pick();
+            case MAPS -> ContentDialogs.show(this, new android.app.AlertDialog.Builder(this).setTitle("Dane map")
+                    .setMessage("© OpenStreetMap contributors · ODbL 1.0\nopenstreetmap.org/copyright\nPakiet: Geofabrik. Online: Photon, bez gwarancji dostępności.")
+                    .setPositiveButton("OK", null));
+        }
     }
 
     private void showYanosikAccess() {
@@ -562,36 +587,12 @@ public final class MainActivity extends Activity {
     }
 
     private void prepareActionTiles() {
-        android.widget.LinearLayout row = findViewById(R.id.action_tiles);
-        var config = getResources().getConfiguration();
-        boolean narrow = MaterialUi.stackTiles(config.screenWidthDp, config.fontScale);
-        row.setOrientation(narrow ? android.widget.LinearLayout.VERTICAL : android.widget.LinearLayout.HORIZONTAL);
-        Button settings = findViewById(R.id.settings_button);
-        MaterialUi.header(findViewById(R.id.menu_header), settings, config.screenWidthDp < 600);
+        MaterialUi.header(findViewById(R.id.menu_header), findViewById(R.id.settings_button),
+                getResources().getConfiguration().screenWidthDp < 600);
         MaterialUi.heading(findViewById(R.id.brand_name));
         MaterialUi.actions(findViewById(R.id.error_actions));
-        for (int index = 0; index < row.getChildCount(); index++) {
-            android.widget.LinearLayout tile = (android.widget.LinearLayout) row.getChildAt(index);
-            MaterialUi.tile(tile, narrow);
-            tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setClassName(Button.class.getName());
-                }
-            });
-            if (!narrow) {
-                android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) tile.getLayoutParams();
-                params.width = 0; params.weight = 1; params.topMargin = 0;
-                params.height = android.widget.LinearLayout.LayoutParams.MATCH_PARENT;
-                params.setMarginStart(index == 0 ? 0 : getResources().getDimensionPixelSize(R.dimen.space_panel));
-                tile.setLayoutParams(params);
-            } else {
-                android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) tile.getLayoutParams();
-                params.width = android.widget.LinearLayout.LayoutParams.MATCH_PARENT; params.weight = 0;
-                params.height = android.widget.LinearLayout.LayoutParams.WRAP_CONTENT;
-                params.setMarginStart(0); params.topMargin = index == 0 ? 0 : getResources().getDimensionPixelSize(R.dimen.space_panel);
-                tile.setLayoutParams(params);
-            }
+        for (int id : new int[]{R.id.open_gate_button, R.id.full_cleaning_button, R.id.full_mop_button, R.id.where_am_i_button}) {
+            MaterialUi.buttonSemantics(findViewById(id));
         }
     }
 
@@ -706,16 +707,7 @@ public final class MainActivity extends Activity {
         statusIcon.setImageResource(R.drawable.ic_success);
         statusIcon.setContentDescription(getString(R.string.success_icon_description));
         statusIcon.setVisibility(View.VISIBLE);
-        statusIcon.setAlpha(0f);
-        statusIcon.setScaleX(0.45f);
-        statusIcon.setScaleY(0.45f);
-        statusIcon.animate()
-                .alpha(1f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(450L)
-                .setInterpolator(new OvershootInterpolator(1.2f))
-                .start();
+        MaterialUi.confirm(statusIcon);
         statusIcon.postDelayed(finishAfterSuccess, SUCCESS_DISPLAY_MS);
     }
 

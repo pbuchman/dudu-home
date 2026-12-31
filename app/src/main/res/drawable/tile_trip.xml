@@ -1,0 +1,27 @@
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/md_pressed_ink">
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape>
+                    <solid android:color="@color/trip_leaf" />
+                    <corners
+                        android:topLeftRadius="@dimen/shape_sheet"
+                        android:topRightRadius="@dimen/shape_panel"
+                        android:bottomLeftRadius="@dimen/shape_panel"
+                        android:bottomRightRadius="@dimen/shape_corner" />
+                    <stroke android:width="4dp" android:color="@color/tile_ink" />
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <solid android:color="@color/trip_leaf" />
+                    <corners
+                        android:topLeftRadius="@dimen/shape_sheet"
+                        android:topRightRadius="@dimen/shape_panel"
+                        android:bottomLeftRadius="@dimen/shape_panel"
+                        android:bottomRightRadius="@dimen/shape_corner" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

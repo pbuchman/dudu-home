@@ -12,18 +12,20 @@ import com.pbuchman.duduhome.R;
 final class MaterialUi {
     private MaterialUi() { }
 
-    enum Command { PRIMARY, SECONDARY, TEXT }
+    enum Command { PRIMARY, SECONDARY, TEXT, CANCEL }
 
     static void command(Button button, Command role) {
         button.setBackgroundResource(switch (role) {
             case PRIMARY -> R.drawable.button_primary;
             case SECONDARY -> R.drawable.button_secondary;
             case TEXT -> R.drawable.button_text;
+            case CANCEL -> R.drawable.button_cancel;
         });
         button.setTextColor(button.getContext().getColorStateList(switch (role) {
             case PRIMARY -> R.color.command_primary;
             case SECONDARY -> R.color.command_secondary;
             case TEXT -> R.color.command_text;
+            case CANCEL -> R.color.command_cancel;
         }));
     }
 
@@ -42,26 +44,54 @@ final class MaterialUi {
         if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
     }
 
-    static boolean stackTiles(int widthDp, float fontScale) {
-        return widthDp < 600 * Math.max(1f, fontScale);
+    /** A single focus and description for a command, including decorative art and caption. */
+    static void buttonSemantics(View tile) {
+        tile.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
     }
 
-    /** Keep each label beside its photograph when four columns would split words. */
+    /** Let the illustration use the space left by the caption, or sit beside it in a list. */
     static void tile(LinearLayout tile, boolean stacked) {
         var res = tile.getResources();
         int gap = res.getDimensionPixelSize(R.dimen.space_row);
-        int size = res.getDimensionPixelSize(stacked ? R.dimen.tile_art_inline : R.dimen.tile_art);
-        tile.setMinimumHeight(stacked ? size + tile.getPaddingTop() + tile.getPaddingBottom()
-                : res.getDimensionPixelSize(R.dimen.tile_min));
+        int size = res.getDimensionPixelSize(R.dimen.tile_art_inline);
         tile.setOrientation(stacked ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        View art = tile.getChildAt(0);
-        art.setLayoutParams(new LinearLayout.LayoutParams(stacked ? size : LinearLayout.LayoutParams.MATCH_PARENT, size));
+        int minimum = stacked ? size + tile.getPaddingTop() + tile.getPaddingBottom()
+                : res.getDimensionPixelSize(R.dimen.tile_min);
+        if (tile.getMinimumHeight() != minimum) tile.setMinimumHeight(minimum);
+        LinearLayout.LayoutParams art = (LinearLayout.LayoutParams) tile.getChildAt(0).getLayoutParams();
+        art.width = stacked ? size : LinearLayout.LayoutParams.MATCH_PARENT;
+        art.height = stacked ? size : 0;
+        art.weight = stacked ? 0 : 1;
         TextView title = (TextView) tile.getChildAt(1);
         LinearLayout.LayoutParams label = (LinearLayout.LayoutParams) title.getLayoutParams();
-        label.setMarginStart(stacked ? gap : 0);
+        startMargin(title, stacked ? gap : 0);
         label.topMargin = stacked ? 0 : gap;
         title.setGravity(stacked ? android.view.Gravity.START : android.view.Gravity.CENTER);
-        title.setLayoutParams(label);
+    }
+
+    /** Resolve an in-place margin change during measurement, without requesting a second layout. */
+    static void startMargin(View view, int margin) {
+        var params = (android.view.ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        params.setMarginStart(margin);
+        params.resolveLayoutDirection(view.getLayoutDirection());
+    }
+
+    static void confirm(View icon) {
+        icon.animate().cancel();
+        icon.setScaleX(1f);
+        icon.setScaleY(1f);
+        icon.setAlpha(1f);
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+        icon.setAlpha(.65f);
+        icon.setScaleX(.94f);
+        icon.setScaleY(.94f);
+        icon.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     static void header(LinearLayout row, Button action, boolean narrow) {

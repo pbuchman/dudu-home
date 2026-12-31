@@ -13,6 +13,8 @@ import subprocess
 import sys
 import tempfile
 
+from capture_guard import check_capture_windows
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.pbuchman.duduhome"
 APP_APK = ROOT / "app/build/outputs/apk/debug/app-debug.apk"
@@ -34,6 +36,15 @@ JOURNEY_CAPTURES = (
 DIMENSIONS = (2000, 1200)
 DENSITY = 240
 LOCALE = "pl-PL"
+RELEASE_PROFILES = {"1.6.0": 40, "1.7.0": 41}
+
+
+def release_folder(version):
+    """Keep earlier release evidence separate and reject mismatched APK pairs."""
+    name = version["version"]
+    if name not in RELEASE_PROFILES or RELEASE_PROFILES[name] != version["version_code"]:
+        raise RuntimeError("unrecognized release version or version code")
+    return f"gallery-{name}"
 
 
 def sha256(path):
@@ -44,7 +55,7 @@ def app_source_sha256():
     sources = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
          "app", "build.gradle", "settings.gradle", "gradle.properties", "gradle", "gradlew",
-         "scripts/capture-readme.py", "scripts/check-speed-emulator.py", "scripts/speed_https_fixture.py"],
+         "scripts/capture-readme.py", "scripts/capture_guard.py", "scripts/check-speed-emulator.py", "scripts/speed_https_fixture.py"],
         cwd=ROOT,
     )
     digest = hashlib.sha256()
@@ -94,7 +105,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     selection = parser.add_mutually_exclusive_group()
-    selection.add_argument("--release", action="store_true", help="capture only the seven 1.6.0 additions on API 36")
+    selection.add_argument("--release", action="store_true", help="capture the versioned menu, street and speed gallery on API 36")
     selection.add_argument("--journeys", action="store_true", help="export the eight action and navigation guide frames")
     args = parser.parse_args()
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
@@ -144,8 +155,7 @@ def main():
     standard_hash = installed_apk_hash(PACKAGE, APP_APK)
     standard_test_hash = installed_apk_hash(PACKAGE + ".test", TEST_APK)
     version = version_information(run("shell", "dumpsys", "package", PACKAGE))
-    if args.release and version != {"version": "1.6.0", "version_code": 40}:
-        raise RuntimeError("--release captures require version 1.6.0 and code 40")
+    folder = release_folder(version) if args.release else "gallery-journeys" if args.journeys else "gallery"
     run("shell", "pm", "clear", PACKAGE)
     run("shell", "pm", "clear", PACKAGE + ".test")
     run("shell", "cmd", "locale", "set-app-locales", PACKAGE, "--user", "0", "--locales", LOCALE)
@@ -155,13 +165,14 @@ def main():
     run("shell", "appops", "set", PACKAGE, "SYSTEM_ALERT_WINDOW", "allow")
     if not args.release and sdk_level >= 33:
         run("shell", "pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
+    check_capture_windows(run)
     report = run("shell", "am", "instrument", "-w", "-e", "gallery", "release" if args.release else "true",
                  PACKAGE + ".test/" + PACKAGE + ".SafetyChecks")
     if "PASS:" not in report or "FAIL:" in report or "INSTRUMENTATION_CODE: -1" not in report:
         raise RuntimeError(report)
+    check_capture_windows(run)
     print(report, flush=True)
 
-    folder = "gallery-1.6.0" if args.release else "gallery-journeys" if args.journeys else "gallery"
     target = ROOT / "build/ui-checks" / folder
     target.mkdir(parents=True, exist_ok=True)
     remote = f"/sdcard/Android/data/{PACKAGE}/files"
@@ -188,6 +199,7 @@ def main():
     if args.release:
         builds["standard_debug"]["notes"] += " Street frames use the map drawn by the test APK."
         builds["loopback_https_fixture_debug"] = capture_speed(args.serial, env, version, target)
+        check_capture_windows(run)
         if (installed_apk_hash(PACKAGE, APP_APK) != standard_hash
                 or installed_apk_hash(PACKAGE + ".test", TEST_APK) != standard_test_hash):
             raise RuntimeError("restored application APKs do not match the standard gallery build")

@@ -1,10 +1,11 @@
 # App-owned windows and content sizing
 
-## 1.6.0 layout and evidence
+## 1.7.0 layout and evidence
 
-[Material 3](MATERIAL.md) defines the shared roles. The main and shortcut rows
-stack below 600 dp times the font scale (minimum factor one). The photograph
-then moves beside its label. The setup column caps at 600 dp. Edge-to-edge
+[Material 3 Expressive](MATERIAL.md#two-zones-on-the-radio) defines the 2 × 2
+action grid and vertical destination list. The menu switches to a scrolling
+column when the available width, row height or measured shortcut text no
+longer fits. The photograph then moves beside its label. The setup column caps at 600 dp. Edge-to-edge
 roots apply safe areas once. The inline banner reveals its cancel action when
 it first becomes available. The [current tests](VERIFICATION.md) capture
 27 states per profile. Earlier measurements below belong to their original builds.
@@ -20,14 +21,14 @@ background and overflow behavior.
 | Surface | Source | Sizing and behavior |
 | --- | --- | --- |
 | Detection, queued/running media, cancellation and result overlay | `ProgressOverlay`, `ProgressPanel`, `automation_progress_floating.xml` | Up to 560 dp wide inside system-bar/cutout-safe bounds; actual measured height; 20/16 sp text; cancellation beside text when readable width permits, below otherwise. Only overflowing message content scrolls; cancel stays visible and at least 48 dp. |
-| Inline progress in focused menu | `automation_progress.xml` | Up to 720 dp and no wider than its actual host; natural height, same responsive arrangement, existing 22/18 sp text and 76 dp cancel target. |
+| Inline progress in focused menu | `automation_progress.xml` | Full host width and 116 dp reserved height in the two-zone menu. Compact mode can expand. The 26/18 sp message scrolls independently of the 76 dp cancel target. |
 | Passive street overlay | `TripPresentation`, `TripLocationCard` | Up to 286 dp wide and 112 dp minimum height when space allows. Background is 75% opaque; street text is 18.75 sp and locality 16 sp. First street row is static, and only an overflowing second row uses native marquee. Tap the address for the full view. The 48 dp X remains reachable within safe bounds. |
 | Navigation group chooser | `NavigationPanel` | At most 840 dp, or available width minus 32 dp. Less decorative padding/art and 88 dp minimum rows; destination labels/addresses wrap inside a measured scroll area. Full group title can scroll beside a persistent 48 dp X. |
 | Settings list | `MainActivity`, `ContentDialogs` | Native list alert up to 600 dp. Platform list scrolling, selection and dismissal remain. |
 | Map attribution, location configuration status, media-access explanation/unavailable, empty navigation guidance | `MainActivity`/`NavigationPanel`, `ContentDialogs` | Native message alerts up to 520 dp, capped by actual available width minus 32 dp; native scrolling and buttons remain. |
 | Manual trip Reset confirmation | `TripActivity`, `ContentDialogs` | Same bounded native message alert. Reset/Cancel callbacks are unchanged. |
 | Menu, number/Roborock setup, action progress/success/error/cooldown | `activity_main.xml` | Full-screen, vertically scrollable content. Below 600 dp available height, smaller action art/indicator and gaps keep ordinary errors and controls together. Text/buttons retain their sizes; oversized content still scrolls. |
-| Full passive trip screen | `activity_trip.xml` | Full-screen ScrollView with the complete naturally wrapping address. The screen is passive and yields to automation. |
+| Full passive trip screen | `activity_trip.xml` | Full-screen ScrollView with the complete naturally wrapping address. Address and totals sit side by side when space and type scale allow and stack otherwise. The screen yields to automation. |
 | Internet test | `SpeedTestView` | Scrollable native layout with a centered content area up to 820 dp wide. Narrow windows stack the network label and metric rows. The test is foreground-only and closes when another action takes over. |
 | Automation/trip notifications, Toast messages, Android permission/settings/document picker | Android/vendor UI | The app supplies content/actions or launches standard system UI. Their container dimensions are owned by Android/DUDU; this change cannot resize Dudu Auto's own windows. |
 

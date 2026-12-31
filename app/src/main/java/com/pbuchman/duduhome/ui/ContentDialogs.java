@@ -5,13 +5,17 @@ import android.app.AlertDialog;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.TextView;
+import com.pbuchman.duduhome.R;
 
-/** Native alerts retain their scrolling/buttons; only their available reading width is explicit. */
+/** Keep the platform's scrolling, button order and dismissal, with the shared type and width caps. */
 final class ContentDialogs {
     private ContentDialogs() { }
     static AlertDialog show(Activity owner, AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
         dialog.show();
+        TextView message = dialog.findViewById(android.R.id.message);
+        if (message != null) message.setTextAppearance(R.style.Type_Body);
         View decor = owner.getWindow().getDecorView();
         Runnable fit = () -> {
             if (dialog.getWindow() == null) return;

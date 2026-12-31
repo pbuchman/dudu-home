@@ -196,13 +196,27 @@ export default function MapView({
       east = Math.max(east, p[0]);
       north = Math.max(north, p[1]);
     }
-    m.fitBounds(
-      [
-        [west, south],
-        [east, north],
-      ],
-      { padding: 60, maxZoom: 15, duration: 0 },
-    );
+    function fit() {
+      m?.fitBounds(
+        [
+          [west, south],
+          [east, north],
+        ],
+        {
+          padding: Math.min(60, m.getContainer().clientWidth / 5),
+          maxZoom: 15,
+          duration: 0,
+        },
+      );
+    }
+    fit();
+    // MapLibre observes container size. Refit the entire historical route
+    // when the pair stacks, without recentering on each cursor movement.
+    if (!observationRef.current) return;
+    m.on("resize", fit);
+    return () => {
+      m.off("resize", fit);
+    };
   }, [state, selectionKey, Object.keys(parts).length]);
   return (
     <MapFrame>

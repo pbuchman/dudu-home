@@ -1,6 +1,6 @@
 # Release readiness
 
-The public source release is [1.6.0, code 40](RELEASE_1_6_0.md). Check the
+The current source version is [1.7.0, code 41](RELEASE_1_7_0.md). Check the
 [version fields](../app/build.gradle) and [release history](https://github.com/pbuchman/dudu-home/releases)
 before preparing another release. A merged documentation PR alone requires no
 version change, release, server deployment or device installation.
@@ -21,7 +21,7 @@ If the installed behavior differs, preserve it and resolve the discrepancy befor
 
 ## Physical evidence still needed
 
-For the public code 40 build the [synthetic comparison](UI_GALLERY.md) documents UI
+For the public code 41 build the [synthetic comparison](UI_GALLERY.md) documents UI
 changes. It does not establish installation, physical readability, touch, GNSS,
 vendor firmware or hardware behavior. Track each relevant case separately.
 

@@ -22,6 +22,16 @@ i **Zakres**. Każdy scenariusz ma osobny stan i rewizję. **Analizy** wymagają
 odpowiedzi API. Zobacz [syntetyczne testy analiz](tests/analytics.browser.test.ts)
 oraz [zrzuty z komputera i telefonu](../../docs/ROUTEBOOK_GALLERY.md).
 
+## Analizy i pomiary
+
+Wybierz **Analizy**, wskaż okres i porównaj w tabeli trasy, czas, dystans GPS,
+czas w ruchu i jakość zapisu. W wybranym wierszu kliknij **Pokaż pomiary**.
+Pod tabelą znajdziesz mapę i wykres prędkości tego samego przejazdu. Na
+telefonie są ułożone jeden pod drugim. Kliknięcie trasy, wykresu lub przesunięcie
+suwaka wskazuje jeden zapisany pomiar i zatrzymuje odtwarzanie. Kreskowanie oznacza
+przedział bez rozstrzygnięcia, także przy ciągłym zapisie.
+**Wróć do podróży** przenosi fokus do wybranej pozycji.
+
 ## Runtime prywatnego UI
 
 Po instalacji zależności przejdź do katalogu `routebook/ui/`. Do zbudowania

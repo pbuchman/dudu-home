@@ -272,8 +272,8 @@ test("corrected day, range/table, analytics/detail/directions and late signal up
     "35 min",
   );
   await page
+    .getByRole("group", { name: "Widok", exact: true })
     .getByRole("button", { name: "Dzień", exact: true })
-    .first()
     .click();
   await expect(primary(page)).toHaveText("35 min");
   expect(errors).toEqual([]);

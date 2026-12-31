@@ -1,5 +1,10 @@
-import { SymbolIcon, type SymbolName } from "./icons";
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { MapIcon, SymbolIcon, type SymbolName } from "./icons";
+import {
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { clockLabel } from "./model";
 import type { ClockState } from "./types";
 
@@ -17,7 +22,14 @@ type Intent =
   | "utility";
 type Command = Pick<
   ComponentProps<"button">,
-  "children" | "disabled" | "onClick" | "aria-label" | "autoFocus" | "ref"
+  | "children"
+  | "disabled"
+  | "onClick"
+  | "aria-label"
+  | "aria-controls"
+  | "aria-disabled"
+  | "autoFocus"
+  | "ref"
 > & { intent: Intent };
 const icons: Partial<Record<Intent, SymbolName>> = {
   edit: "edit",
@@ -29,11 +41,16 @@ const icons: Partial<Record<Intent, SymbolName>> = {
 };
 export function Action({ intent, children, ...button }: Command) {
   const icon = icons[intent];
+  // aria-disabled preserves focus during reads. Block both the handler
+  // and native activation (including the form's default submit button).
+  const blocked =
+    button["aria-disabled"] === true || button["aria-disabled"] === "true";
   return (
     <button
       type={intent === "save" || intent === "apply" ? "submit" : "button"}
       data-action={intent}
       {...button}
+      onClick={blocked ? (event) => event.preventDefault() : button.onClick}
     >
       {icon && <SymbolIcon name={icon} />}
       {children}
@@ -44,6 +61,7 @@ export function Action({ intent, children, ...button }: Command) {
 type FieldProps = Pick<
   ComponentProps<"input">,
   | "type"
+  | "ref"
   | "min"
   | "max"
   | "step"
@@ -54,6 +72,7 @@ type FieldProps = Pick<
   | "autoFocus"
   | "maxLength"
   | "aria-label"
+  | "aria-valuetext"
 >;
 export function Field(props: FieldProps) {
   return <input {...props} />;
@@ -78,6 +97,14 @@ const destinations: Record<string, SymbolName> = {
   range: "range",
   analytics: "analytics",
 };
+export function SelectionMark({ icon }: { icon?: SymbolName }) {
+  return (
+    <span className="selection-mark" aria-hidden="true">
+      {icon && <SymbolIcon name={icon} />}
+      <SymbolIcon name="save" />
+    </span>
+  );
+}
 export function Segments<T extends string>({
   label,
   periods,
@@ -93,9 +120,9 @@ export function Segments<T extends string>({
           aria-pressed={selected === id}
           onClick={() => onSelect(id)}
         >
-          {label === "Widok" && destinations[id] && (
-            <SymbolIcon name={destinations[id]} />
-          )}
+          <SelectionMark
+            icon={label === "Widok" ? destinations[id] : undefined}
+          />
           {text}
         </button>
       ))}
@@ -130,7 +157,10 @@ export function Disclosure({
         event.currentTarget.querySelector("summary")?.focus();
       }}
     >
-      <summary>{label}</summary>
+      <summary>
+        <SymbolIcon name="expand" />
+        {label}
+      </summary>
       {children}
     </details>
   );
@@ -149,6 +179,7 @@ export function Feedback({
         kind === "error" ? "alert" : kind === "status" ? "status" : undefined
       }
     >
+      <SymbolIcon name={kind === "error" ? "warning" : "info"} />
       {children}
     </p>
   );
@@ -263,27 +294,85 @@ export function Panel({
 }
 export function JourneyRow({
   selected,
+  selectedRef,
   onSelect,
+  onShow,
+  route,
+  start,
+  end,
+  distance,
+  moving,
+  complete,
   children,
 }: {
   selected: boolean;
+  selectedRef: ComponentProps<"button">["ref"];
   onSelect: () => void;
+  onShow: () => void;
+  route: string;
+  start: string;
+  end: string;
+  distance: string;
+  moving: string;
+  complete: boolean;
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className="journey-row"
-      aria-pressed={selected}
-      onClick={onSelect}
-    >
-      {children}
-    </button>
+    <tr data-selected={selected}>
+      <th scope="row">
+        <button
+          type="button"
+          className="journey-row"
+          ref={selected ? selectedRef : undefined}
+          aria-pressed={selected}
+          aria-label={`${route}, start ${start}, ${distance}, w ruchu ${moving}, ${complete ? "kompletny" : "niepełny"} zapis`}
+          onClick={onSelect}
+        >
+          <SelectionMark />
+          <strong>{route}</strong>
+        </button>
+        {selected && (
+          <Action
+            intent="utility"
+            aria-controls="journey-measurements"
+            onClick={onShow}
+          >
+            Pokaż pomiary
+          </Action>
+        )}
+      </th>
+      <td className="journey-time">
+        <span className="journey-label" aria-hidden="true">
+          Czas{" "}
+        </span>
+        {start} – {end}
+        <small className="recorded-explanation">{children}</small>
+      </td>
+      <td>
+        <span className="journey-label" aria-hidden="true">
+          Dystans GPS{" "}
+        </span>
+        {distance}
+      </td>
+      <td>
+        <span className="journey-label" aria-hidden="true">
+          W ruchu{" "}
+        </span>
+        {moving}
+      </td>
+      <td>
+        <span className="journey-label" aria-hidden="true">
+          Zapis{" "}
+        </span>
+        <Quality complete={complete} />
+      </td>
+    </tr>
   );
 }
 export function Editor({
   title,
   busy,
+  blocked,
   valid,
   onSubmit,
   onCancel,
@@ -291,6 +380,7 @@ export function Editor({
 }: {
   title: string;
   busy: boolean;
+  blocked: boolean;
   valid: boolean;
   onSubmit: React.FormEventHandler<HTMLFormElement>;
   onCancel: () => void;
@@ -312,7 +402,11 @@ export function Editor({
         <Action intent="cancel" disabled={busy} onClick={onCancel}>
           Anuluj
         </Action>
-        <Action intent="save" disabled={busy || !valid}>
+        <Action
+          intent="save"
+          disabled={busy || !valid}
+          aria-disabled={busy || blocked || !valid}
+        >
           {busy ? "Zapisywanie…" : "Zapisz miejsce"}
         </Action>
       </div>
@@ -322,6 +416,8 @@ export function Editor({
 export function PlaceRemoval({
   name,
   busy,
+  loading,
+  stale,
   open,
   onOpen,
   onCancel,
@@ -329,16 +425,27 @@ export function PlaceRemoval({
 }: {
   name: string;
   busy: boolean;
+  loading: boolean;
+  stale: boolean;
   open: boolean;
   onOpen: () => void;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const focusKeep = useRef(false);
+  useLayoutEffect(() => {
+    if (!open || !focusKeep.current) return;
+    focusKeep.current = false;
+    keep.current?.focus();
+  }, [open]);
   function close() {
     if (busy) return;
     onCancel();
-    requestAnimationFrame(() => trigger.current?.focus());
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) trigger.current?.focus();
+    });
   }
   return open ? (
     <div
@@ -349,16 +456,38 @@ export function PlaceRemoval({
         if (event.key === "Escape") close();
       }}
     >
-      <p>Usunąć miejsce „{name}”? Pomiary GPS pozostaną w archiwum.</p>
-      <Action intent="cancel" disabled={busy} autoFocus onClick={close}>
+      {stale ? (
+        <p role="alert">
+          Dane miejsc zmieniły się. Wybierz „Zachowaj” i ponownie sprawdź
+          miejsce przed usunięciem.
+        </p>
+      ) : (
+        <p>Usunąć miejsce „{name}”? Pomiary GPS pozostaną w archiwum.</p>
+      )}
+      <Action ref={keep} intent="cancel" disabled={busy} onClick={close}>
         Zachowaj
       </Action>
-      <Action intent="confirmRemoval" disabled={busy} onClick={onConfirm}>
+      <Action
+        intent="confirmRemoval"
+        disabled={busy}
+        aria-disabled={busy || loading || stale}
+        onClick={loading || stale ? undefined : onConfirm}
+      >
         Potwierdź usunięcie
       </Action>
     </div>
   ) : (
-    <Action ref={trigger} intent="remove" disabled={busy} onClick={onOpen}>
+    <Action
+      ref={trigger}
+      intent="remove"
+      disabled={busy}
+      aria-disabled={busy || loading}
+      onClick={() => {
+        if (busy || loading) return;
+        focusKeep.current = true;
+        onOpen();
+      }}
+    >
       Usuń<span className="sr-only"> {name}</span>
     </Action>
   );
@@ -373,7 +502,10 @@ export function Recovery({
 }) {
   return (
     <main className="configuration">
-      <h1>Routebook</h1>
+      <h1>
+        <MapIcon />
+        Routebook
+      </h1>
       <h2>
         {waiting
           ? "Oczekiwanie na połączenie radia"
@@ -430,7 +562,10 @@ export function TimeMetric({
 }) {
   return (
     <dl className="recorded-metric">
-      <dt>Czas w samochodzie</dt>
+      <dt>
+        <SymbolIcon name="clock" />
+        Czas w samochodzie
+      </dt>
       <dd>{children}</dd>
       {description && <dd className="recorded-explanation">{description}</dd>}
     </dl>

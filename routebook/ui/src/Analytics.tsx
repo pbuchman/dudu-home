@@ -13,7 +13,14 @@ import {
   PlaceRemoval,
   Quality,
 } from "./material";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Metrics, NamedPlace, Visit } from "../../contract/analytics.js";
 import type { RuntimeConfig } from "./types";
 import { analyticsApi } from "./analytics-api";
@@ -50,6 +57,10 @@ const boundaries = {
 };
 const endpoint = (value: Journey["start"]) =>
   value.place?.name ?? "Nienazwane miejsce";
+function reveal(element: HTMLElement | null) {
+  element?.focus({ preventScroll: true });
+  element?.scrollIntoView({ block: "center", behavior: "instant" });
+}
 const datetime = (value: string) => `${localDate(value)} · ${time(value)}`;
 function MetricsView({
   value,
@@ -102,24 +113,80 @@ export default function Analytics({
   const [period, setPeriod] = useState<"day" | "week" | "month">("day");
   const [anchor, setAnchor] = useState(date);
   const bounds = periodBounds(anchor, period);
-  const [summary, setSummary] = useState<AnalyticsResponse>();
   const [selected, setSelected] = useState("");
-  const [detail, setDetail] = useState<JourneyDetailResponse>();
-  const [error, setError] = useState("");
-  const [detailError, setDetailError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const selectedRow = useRef<HTMLButtonElement>(null);
+  const detailTitle = useRef<HTMLHeadingElement>(null);
+  // React runs the ref cleanup before detaching the old measurements.
+  // Never move focus again when the replacement request eventually resolves.
+  const measurementRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    return () => {
+      if (node.contains(document.activeElement)) detailTitle.current?.focus();
+    };
+  }, []);
+  // Keep the list mounted during a same-period refresh so a focused row
+  // survives SSE. Only the current request may supply measurements or writes.
+  const scope = useMemo(
+    () => ({ api, from: bounds.from, to: bounds.to }),
+    [api, bounds.from, bounds.to],
+  );
+  const request = useMemo(
+    () => ({ scope, invalidation, refresh }),
+    [scope, invalidation, refresh],
+  );
+  const [diary, setDiary] = useState<{
+    request: typeof request;
+    value?: AnalyticsResponse;
+    error?: string;
+  }>();
+  const summary = diary?.request.scope === scope ? diary.value : undefined;
+  const loading = config.mode !== "synthetic" && diary?.request !== request;
+  const error = diary?.request === request ? diary.error : undefined;
+  const selectedJourney = summary?.journeys.find(
+    (j) => j.journey_id === selected,
+  );
+  // A second visit to the same ID still owns a different read (2 → 1 → 2).
+  const read = useMemo(
+    () => (!loading && summary && selected ? { summary, selected } : undefined),
+    [loading, summary, selected],
+  );
+  const [result, setResult] = useState<{
+    read: NonNullable<typeof read>;
+    value?: JourneyDetailResponse;
+    error?: string;
+  }>();
+  const detail = result?.read === read ? result?.value : undefined;
+  const detailError = result?.read === read ? result?.error : undefined;
   const correctionRefresh = useCallback(() => setRefresh((n) => n + 1), []);
   useCorrectionRefresh(
     summary?.correction_next_refresh_at,
     summary?.correction_computed_at,
     correctionRefresh,
   );
-  const [loading, setLoading] = useState(false);
-  const [draft, setDraft] = useState<PlaceDraft>();
+  const [draft, setDraft] = useState<PlaceDraft & { revision: number }>();
+  const draftName = useRef<HTMLInputElement>(null);
+  const focusDraft = useRef(false);
+  // A read can remount a retained draft. Only an explicit user action
+  // should move focus from the date or refresh button into the editor.
+  useLayoutEffect(() => {
+    if (!focusDraft.current) return;
+    focusDraft.current = false;
+    draftName.current?.focus();
+  }, [draft]);
+  const placesTitle = useRef<HTMLHeadingElement>(null);
+  const staleDraft = draft && draft.revision !== summary?.metadata_revision;
+  const currentPlace = draft?.id
+    ? summary?.places.find((p) => p.place_id === draft.id)
+    : undefined;
   const draftTrigger = useRef<HTMLElement | null>(null);
   const [saving, setSaving] = useState(false);
-  const [writeError, setWriteError] = useState("");
-  const [removeId, setRemoveId] = useState("");
+  const [draftError, setDraftError] = useState("");
+  const [removal, setRemoval] = useState<{
+    id: string;
+    revision: number;
+    error?: string;
+  }>();
   const writeAbort = useRef<AbortController | undefined>(undefined);
   const mismatchRetries = useRef(0);
   useEffect(() => {
@@ -127,20 +194,14 @@ export default function Analytics({
   }, [invalidation, bounds.from, bounds.to]);
   useEffect(() => () => writeAbort.current?.abort(), []);
   useEffect(() => {
+    if (config.mode === "synthetic") return;
     const controller = new AbortController();
-    setDetail(undefined);
-    setSummary(undefined);
-    setError("");
-    setLoading(true);
-    if (config.mode === "synthetic") {
-      setLoading(false);
-      return () => controller.abort();
-    }
+    const { api, from, to } = request.scope;
     void api
-      .summary(bounds.from, bounds.to, controller.signal)
+      .summary(from, to, controller.signal)
       .then((value) => {
         if (controller.signal.aborted) return;
-        setSummary(value);
+        setDiary({ request, value });
         setSelected((id) =>
           value.journeys.some((j) => j.journey_id === id)
             ? id
@@ -149,56 +210,66 @@ export default function Analytics({
       })
       .catch((e: unknown) => {
         if (!controller.signal.aborted)
-          setError(e instanceof Error ? e.message : "Błąd pobierania analiz.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+          setDiary({
+            request,
+            error: e instanceof Error ? e.message : "Błąd pobierania analiz.",
+          });
       });
     return () => controller.abort();
-  }, [api, bounds.from, bounds.to, config.mode, invalidation, refresh]);
+  }, [request, config.mode]);
   useEffect(() => {
+    setResult(undefined);
+    if (!read) return;
     const controller = new AbortController();
-    setDetail(undefined);
-    setDetailError("");
-    if (summary && selected)
-      void api
-        .journey(bounds.from, bounds.to, selected, controller.signal)
-        .then((value) => {
-          if (controller.signal.aborted) return;
-          if (!sameRevision(value, summary)) {
-            if (mismatchRetries.current++ < 2) {
-              setRefresh((n) => n + 1);
-              return;
-            }
-            setDetailError(
-              "Historia została uzupełniona. Odśwież analizy, aby zsynchronizować podróż.",
-            );
+    void api
+      .journey(bounds.from, bounds.to, read.selected, controller.signal)
+      .then((value) => {
+        if (controller.signal.aborted) return;
+        if (!sameRevision(value, read.summary)) {
+          if (mismatchRetries.current++ < 2) {
+            setRefresh((n) => n + 1);
             return;
           }
-          if (value.journey.journey_id !== selected)
-            throw Error("Odpowiedź dotyczy innej podróży. Odśwież analizy.");
-          setDetail(value);
-        })
-        .catch((e: unknown) => {
-          if (!controller.signal.aborted)
-            setDetailError(
-              e instanceof Error ? e.message : "Błąd pobierania podróży.",
-            );
-        });
+          throw Error(
+            "Historia została uzupełniona. Odśwież analizy, aby zsynchronizować podróż.",
+          );
+        }
+        if (value.journey.journey_id !== read.selected)
+          throw Error("Odpowiedź dotyczy innej podróży. Odśwież analizy.");
+        mismatchRetries.current = 0;
+        setResult({ read, value });
+      })
+      .catch((e: unknown) => {
+        if (!controller.signal.aborted)
+          setResult({
+            read,
+            error: e instanceof Error ? e.message : "Błąd pobierania podróży.",
+          });
+      });
     return () => controller.abort();
-  }, [api, bounds.from, bounds.to, summary, selected]);
+  }, [api, bounds.from, bounds.to, read]);
+  function openDraft(value: PlaceDraft) {
+    if (!summary || loading || saving) return;
+    draftTrigger.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    focusDraft.current = true;
+    setDraft({ ...value, revision: summary.metadata_revision });
+    setDraftError("");
+  }
   async function savePlace(event: React.FormEvent) {
     event.preventDefault();
-    if (!summary || !draft || saving) return;
+    if (!summary || loading || !draft || staleDraft || saving) return;
     const controller = new AbortController();
     writeAbort.current = controller;
     setSaving(true);
-    setWriteError("");
+    setDraftError("");
     try {
       await api.write(
         draft.id,
         {
-          expected_metadata_revision: summary.metadata_revision,
+          expected_metadata_revision: draft.revision,
           name: draft.name.trim(),
           lat: Number(draft.lat),
           lon: Number(draft.lon),
@@ -211,25 +282,33 @@ export default function Analytics({
         setRefresh((n) => n + 1);
       }
     } catch (e) {
-      if (!controller.signal.aborted) setWriteError((e as Error).message);
+      if (!controller.signal.aborted) setDraftError((e as Error).message);
     } finally {
       if (!controller.signal.aborted) setSaving(false);
     }
   }
-  async function removePlace(id: string) {
-    if (!summary || saving) return;
+  async function removePlace() {
+    if (
+      !summary ||
+      loading ||
+      saving ||
+      !removal ||
+      removal.revision !== summary.metadata_revision
+    )
+      return;
     const controller = new AbortController();
     writeAbort.current = controller;
     setSaving(true);
-    setWriteError("");
+    setRemoval({ ...removal, error: undefined });
     try {
-      await api.remove(id, summary.metadata_revision, controller.signal);
+      await api.remove(removal.id, removal.revision, controller.signal);
       if (!controller.signal.aborted) {
-        setRemoveId("");
+        setRemoval(undefined);
         setRefresh((n) => n + 1);
       }
     } catch (e) {
-      if (!controller.signal.aborted) setWriteError((e as Error).message);
+      if (!controller.signal.aborted)
+        setRemoval({ ...removal, error: (e as Error).message });
     } finally {
       if (!controller.signal.aborted) setSaving(false);
     }
@@ -320,38 +399,53 @@ export default function Analytics({
                 <span>{summary.journeys.length}</span>
               </div>
               {summary.journeys.length ? (
-                summary.journeys.map((j) => (
-                  <JourneyRow
-                    key={j.journey_id}
-                    selected={selected === j.journey_id}
-                    onSelect={() => setSelected(j.journey_id)}
-                  >
-                    <span className="journey-time">
-                      {localDate(j.start_at)} · {time(j.start_at)} –{" "}
-                      {time(j.end_at)}
-                    </span>
-                    <strong>
-                      {endpoint(j.start)} <span aria-hidden="true">→</span>{" "}
-                      {endpoint(j.end)}
-                    </strong>
-                    <span>
-                      {km(j.meters)} km ·{" "}
-                      {validSeconds(j.in_car_seconds) ||
-                      validSeconds(j.recorded_seconds) ? (
-                        <InCarValue value={j} />
-                      ) : (
-                        duration(j.elapsed_seconds)
-                      )}
-                      <small className="recorded-explanation">
-                        {validSeconds(j.in_car_seconds) ||
-                        validSeconds(j.recorded_seconds)
-                          ? correctionLabel(j)
-                          : "Czas podróży (z lukami) · korekta niedostępna"}
-                      </small>
-                    </span>
-                    <Quality complete={j.complete} />
-                  </JourneyRow>
-                ))
+                <table className="journey-table" aria-label="Wybór podróży">
+                  <thead>
+                    <tr>
+                      <th scope="col">Przejazd</th>
+                      <th scope="col">Czas</th>
+                      <th scope="col">Dystans GPS</th>
+                      <th scope="col">W ruchu</th>
+                      <th scope="col">Zapis</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.journeys.map((j) => {
+                      const recorded =
+                        validSeconds(j.in_car_seconds) ||
+                        validSeconds(j.recorded_seconds);
+                      return (
+                        <JourneyRow
+                          key={j.journey_id}
+                          selected={selected === j.journey_id}
+                          selectedRef={selectedRow}
+                          onSelect={() => setSelected(j.journey_id)}
+                          onShow={() => reveal(detailTitle.current)}
+                          route={`${endpoint(j.start)} → ${endpoint(j.end)}`}
+                          start={datetime(j.start_at)}
+                          end={
+                            localDate(j.start_at) === localDate(j.end_at)
+                              ? time(j.end_at)
+                              : datetime(j.end_at)
+                          }
+                          distance={`${km(j.meters)} km`}
+                          moving={duration(j.moving_seconds)}
+                          complete={j.complete}
+                        >
+                          {recorded ? (
+                            <InCarValue value={j} />
+                          ) : (
+                            duration(j.elapsed_seconds)
+                          )}
+                          {" · "}
+                          {recorded
+                            ? correctionLabel(j)
+                            : "Czas podróży (z lukami) · korekta niedostępna"}
+                        </JourneyRow>
+                      );
+                    })}
+                  </tbody>
+                </table>
               ) : (
                 <p className="empty-note">
                   Brak podróży w tym okresie. Brak obserwacji nie oznacza
@@ -360,22 +454,35 @@ export default function Analytics({
               )}
             </Panel>
             <Panel section="detail" label="Wybrana podróż">
+              <div className="section-title">
+                <h2 id="journey-measurements" tabIndex={-1} ref={detailTitle}>
+                  {selectedJourney
+                    ? `${endpoint(selectedJourney.start)} → ${endpoint(selectedJourney.end)}`
+                    : "Wybrana podróż"}
+                </h2>
+                {selectedJourney && (
+                  <>
+                    <Quality complete={selectedJourney.complete} />
+                    <Action
+                      intent="utility"
+                      onClick={() => reveal(selectedRow.current)}
+                    >
+                      Wróć do podróży
+                    </Action>
+                  </>
+                )}
+              </div>
               {detailError ? (
                 <Feedback kind="error">{detailError}</Feedback>
-              ) : detail && detail.journey.journey_id === selected ? (
-                <JourneyPanel
-                  saving={saving}
-                  detail={detail}
-                  config={config}
-                  onPlace={(lat, lon) => {
-                    draftTrigger.current =
-                      document.activeElement instanceof HTMLElement
-                        ? document.activeElement
-                        : null;
-                    setDraft(placeDraft(lat, lon));
-                    setWriteError("");
-                  }}
-                />
+              ) : detail ? (
+                <div ref={measurementRef}>
+                  <JourneyPanel
+                    saving={saving}
+                    detail={detail}
+                    config={config}
+                    onPlace={(lat, lon) => openDraft(placeDraft(lat, lon))}
+                  />
+                </div>
               ) : (
                 <p className="empty-note" role="status">
                   {selected
@@ -398,18 +505,14 @@ export default function Analytics({
                 {summary.visits.map((v) => (
                   <VisitRow
                     saving={saving}
+                    loading={loading}
                     key={v.visit_id}
                     visit={v}
-                    onPlace={() => {
-                      draftTrigger.current =
-                        document.activeElement instanceof HTMLElement
-                          ? document.activeElement
-                          : null;
-                      setDraft(
+                    onPlace={() =>
+                      openDraft(
                         v.place ? fromPlace(v.place) : placeDraft(v.lat, v.lon),
-                      );
-                      setWriteError("");
-                    }}
+                      )
+                    }
                   />
                 ))}
               </div>
@@ -552,18 +655,14 @@ export default function Analytics({
           </Panel>
           <Panel section="places">
             <div className="section-title">
-              <h2>Twoje miejsca</h2>
+              <h2 ref={placesTitle} tabIndex={-1}>
+                Twoje miejsca
+              </h2>
               <Action
                 intent="open"
                 disabled={saving}
-                onClick={() => {
-                  draftTrigger.current =
-                    document.activeElement instanceof HTMLElement
-                      ? document.activeElement
-                      : null;
-                  setDraft(placeDraft());
-                  setWriteError("");
-                }}
+                aria-disabled={saving || loading}
+                onClick={() => openDraft(placeDraft())}
               >
                 Dodaj miejsce
               </Action>
@@ -572,23 +671,66 @@ export default function Analytics({
               Nazwy i promienie są prywatne. Zmiana miejsca przelicza wizyty i
               kierunki, zachowując oryginalne pomiary.
             </p>
-            {writeError ? <Feedback kind="error">{writeError}</Feedback> : null}
+            {draftError && !staleDraft ? (
+              <Feedback kind="error">{draftError}</Feedback>
+            ) : null}
             {draft ? (
               <Editor
                 title={draft.id ? "Edytuj miejsce" : "Nowe miejsce"}
                 busy={saving}
+                blocked={loading || !!staleDraft}
                 valid={!!draft.name.trim()}
                 onSubmit={savePlace}
                 onCancel={() => {
                   setDraft(undefined);
-                  setWriteError("");
-                  draftTrigger.current?.focus();
+                  setDraftError("");
+                  const trigger = draftTrigger.current;
+                  if (trigger?.isConnected && !trigger.matches(":disabled"))
+                    trigger.focus();
+                  else placesTitle.current?.focus();
                 }}
               >
+                {staleDraft && (
+                  <Feedback kind="error">
+                    <span>
+                      Dane miejsc zmieniły się od otwarcia szkicu.{" "}
+                      {draft.id && !currentPlace ? (
+                        "To miejsce zostało usunięte. Anuluj edycję, aby wrócić do listy."
+                      ) : (
+                        <>
+                          {currentPlace && (
+                            <>
+                              Aktualne miejsce to „{currentPlace.name}” (
+                              {currentPlace.lat}, {currentPlace.lon}), promień{" "}
+                              {currentPlace.radius_m} m.{" "}
+                            </>
+                          )}
+                          Porównaj szkic z aktualnymi danymi przed zapisem.{" "}
+                          <Action
+                            intent="utility"
+                            disabled={saving}
+                            aria-disabled={saving || loading}
+                            onClick={() => {
+                              if (saving || loading) return;
+                              focusDraft.current = true;
+                              setDraft({
+                                ...draft,
+                                revision: summary.metadata_revision,
+                              });
+                              setDraftError("");
+                            }}
+                          >
+                            Zachowaj mój szkic
+                          </Action>
+                        </>
+                      )}
+                    </span>
+                  </Feedback>
+                )}
                 <label>
                   Nazwa
                   <Field
-                    autoFocus
+                    ref={draftName}
                     required
                     maxLength={80}
                     disabled={saving}
@@ -656,31 +798,32 @@ export default function Analytics({
                       <Action
                         intent="edit"
                         disabled={saving}
-                        onClick={() => {
-                          draftTrigger.current =
-                            document.activeElement instanceof HTMLElement
-                              ? document.activeElement
-                              : null;
-                          setDraft(fromPlace(p));
-                          setWriteError("");
-                        }}
+                        aria-disabled={saving || loading}
+                        onClick={() => openDraft(fromPlace(p))}
                       >
                         Edytuj<span className="sr-only"> {p.name}</span>
                       </Action>
                       <PlaceRemoval
                         name={p.name}
                         busy={saving}
-                        open={removeId === p.place_id}
+                        loading={loading}
+                        open={removal?.id === p.place_id}
+                        stale={removal?.revision !== summary.metadata_revision}
                         onOpen={() => {
-                          setWriteError("");
-                          setRemoveId(p.place_id);
+                          if (saving || loading) return;
+                          setRemoval({
+                            id: p.place_id,
+                            revision: summary.metadata_revision,
+                          });
                         }}
-                        onCancel={() => {
-                          setRemoveId("");
-                          setWriteError("");
-                        }}
-                        onConfirm={() => void removePlace(p.place_id)}
+                        onCancel={() => setRemoval(undefined)}
+                        onConfirm={() => void removePlace()}
                       />
+                      {removal?.id === p.place_id && removal.error && (
+                        <Feedback kind="error">
+                          Brak potwierdzenia usunięcia. {removal.error}
+                        </Feedback>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -785,8 +928,10 @@ function VisitRow({
   visit: v,
   onPlace,
   saving,
+  loading,
 }: {
   saving: boolean;
+  loading: boolean;
   visit: Visit;
   onPlace: () => void;
 }) {
@@ -806,6 +951,7 @@ function VisitRow({
       <Action
         intent={v.place ? "edit" : "open"}
         disabled={saving}
+        aria-disabled={saving || loading}
         onClick={onPlace}
       >
         {v.place ? "Edytuj miejsce" : "Nazwij miejsce"}
@@ -837,6 +983,17 @@ function JourneyPanel({
     [detail],
   );
   const selectedSpeed = samplesById.get(point?.event_id);
+  const measuredSpeed = selectedSpeed?.accepted
+    ? selectedSpeed.speed_mps
+    : null;
+  const speedLabel =
+    speed(measuredSpeed) +
+    (selectedSpeed?.speed_mps != null && !selectedSpeed.accepted
+      ? " · pomiar odrzucony jakościowo"
+      : "");
+  const cursorLabel = point
+    ? `Pomiar ${cursor + 1} z ${detail.points.length}, ${datetime(point.measured_at)}, ${speedLabel}`
+    : "Brak pomiaru";
   const parts = useMemo<Record<string, Geometry>>(
     () => ({
       journey: {
@@ -908,6 +1065,7 @@ function JourneyPanel({
   }
   function play() {
     if (cursor >= detail.points.length - 1) {
+      setSkip("");
       setCursor(0);
       cursorRef.current = 0;
       playbackClock.current = Date.parse(detail.points[0].measured_at);
@@ -916,63 +1074,41 @@ function JourneyPanel({
   }
   return (
     <>
-      <div className="section-title">
-        <h2>
-          {endpoint(j.start)} → {endpoint(j.end)}
-        </h2>
-        <Quality complete={j.complete} />
-      </div>
       <p className="journey-observations">
         Początek obserwacji: {datetime(j.start_at)}
         <br />
         Koniec obserwacji: {datetime(j.end_at)}
       </p>
-      <p className="muted">
-        Granice: {boundaries[j.start_boundary]} → {boundaries[j.end_boundary]}.{" "}
-        {j.point_count} pomiarów · {j.stop_count} obserwowanych postojów.
-      </p>
-      <InCarTime value={j} observed={j.point_count !== 0} />
-      <p className="muted">
-        Pełny czas podróży przed korektą: {duration(j.elapsed_seconds)}. Luki
-        obserwacji pozostają nierozstrzygnięte.
-      </p>
-      {detail.correction_intervals?.length ? (
-        <Disclosure kind="correction" label="Przedziały wykluczenia">
-          <ul>
-            {detail.correction_intervals.map((interval, i) => (
-              <li key={`${interval.start_at}:${i}`}>
-                {datetime(interval.start_at)} – {datetime(interval.end_at)} ·{" "}
-                {interval.reason === "confirmed_power_off"
-                  ? "potwierdzone sygnałem zasilania"
-                  : interval.reason === "provisional_archive_tail"
-                    ? "szacowany postój końcowy · tymczasowy"
-                    : "szacowany postój końcowy na podstawie GPS"}
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
-      ) : null}
-      <MetricsView value={j} />
-      <div className="journey-map">
-        <MapView
-          config={config}
-          parts={parts}
-          latest={null}
-          historical={point ?? null}
-          latestState="stale"
-          selectionKey={j.journey_id}
-          onObservation={(lon, lat) =>
-            choose(nearestObservation(detail.points, lon, lat))
-          }
-        />
-        <span className="historical-label">
-          <i /> Pozycja historyczna ·{" "}
-          {point ? time(point.measured_at) : "Brak pomiaru"}
-        </span>
+      <div className="measurement-pair">
+        <div className="journey-map">
+          <MapView
+            config={config}
+            parts={parts}
+            latest={null}
+            historical={point ?? null}
+            latestState="stale"
+            selectionKey={j.journey_id}
+            onObservation={(lon, lat) =>
+              choose(nearestObservation(detail.points, lon, lat))
+            }
+          />
+          <span className="historical-label">
+            <i /> Pozycja historyczna ·{" "}
+            {point ? time(point.measured_at) : "Brak pomiaru"}
+          </span>
+        </div>
+        {detail.points.length ? (
+          <SpeedChart
+            detail={detail}
+            cursor={cursor}
+            onCursor={choose}
+            speedMps={measuredSpeed}
+            cursorLabel={cursorLabel}
+          />
+        ) : null}
       </div>
       {detail.points.length ? (
         <>
-          <SpeedChart detail={detail} cursor={cursor} onCursor={choose} />
           <div className="replay-controls">
             <Action
               intent="play"
@@ -1004,6 +1140,7 @@ function JourneyPanel({
             Pozycja w podróży
             <Field
               aria-label="Pozycja w podróży"
+              aria-valuetext={cursorLabel}
               type="range"
               min={0}
               max={detail.points.length - 1}
@@ -1016,13 +1153,7 @@ function JourneyPanel({
             <strong>
               {point ? datetime(point.measured_at) : "Brak pomiaru"}
             </strong>
-            <span>
-              Prędkość pomiaru:{" "}
-              {speed(selectedSpeed?.accepted ? selectedSpeed.speed_mps : null)}
-              {selectedSpeed?.speed_mps != null && !selectedSpeed.accepted
-                ? " · pomiar odrzucony jakościowo"
-                : ""}
-            </span>
+            <span>Prędkość pomiaru: {speedLabel}</span>
             <Action
               intent="open"
               disabled={saving}
@@ -1037,16 +1168,46 @@ function JourneyPanel({
           </p>
         </>
       ) : null}
+      <p className="muted">
+        Granice: {boundaries[j.start_boundary]} → {boundaries[j.end_boundary]}.{" "}
+        {j.point_count} pomiarów · {j.stop_count} obserwowanych postojów.
+      </p>
+      <InCarTime value={j} observed={j.point_count !== 0} />
+      <p className="muted">
+        Pełny czas podróży przed korektą: {duration(j.elapsed_seconds)}. Luki
+        obserwacji pozostają nierozstrzygnięte.
+      </p>
+      {detail.correction_intervals?.length ? (
+        <Disclosure kind="correction" label="Przedziały wykluczenia">
+          <ul>
+            {detail.correction_intervals.map((interval, i) => (
+              <li key={`${interval.start_at}:${i}`}>
+                {datetime(interval.start_at)} – {datetime(interval.end_at)} ·{" "}
+                {interval.reason === "confirmed_power_off"
+                  ? "potwierdzone sygnałem zasilania"
+                  : interval.reason === "provisional_archive_tail"
+                    ? "szacowany postój końcowy · tymczasowy"
+                    : "szacowany postój końcowy na podstawie GPS"}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      ) : null}
+      <MetricsView value={j} />
     </>
   );
 }
 function SpeedChart({
   detail,
   cursor,
+  speedMps,
+  cursorLabel,
   onCursor,
 }: {
   detail: JourneyDetailResponse;
   cursor: number;
+  speedMps: number | null;
+  cursorLabel: string;
   onCursor: (value: number) => void;
 }) {
   const svg = useRef<SVGSVGElement>(null);
@@ -1054,38 +1215,50 @@ function SpeedChart({
   const start = Date.parse(points[0].measured_at),
     end = Date.parse(points.at(-1)!.measured_at);
   const scaleX = (t: string) =>
-    46 + ((Date.parse(t) - start) / Math.max(1, end - start)) * 900;
-  const { max, paths } = useMemo(() => {
+    20 + ((Date.parse(t) - start) / Math.max(1, end - start)) * 960;
+  const { max, paths, scaleY } = useMemo(() => {
     let max = 10;
     for (const sample of samples)
       if (sample.accepted && sample.speed_mps != null)
-        max = Math.max(max, sample.speed_mps * 3.6);
-    const scaleY = (s: number) => 150 - ((s * 3.6) / max) * 120;
+        max = Math.max(max, Math.ceil((sample.speed_mps * 3.6) / 10) * 10);
+    const scaleY = (s: number) => 144 - ((s * 3.6) / max) * 128;
     const sampleMap = new Map(samples.map((s) => [s.event_id, s]));
-    const paths = detail.segments.flatMap((segment) => {
-      const paths: string[] = [];
-      let path = "";
+    const paths: { line: string; area: string }[] = [];
+    for (const segment of detail.segments) {
+      let line = "",
+        first = "",
+        last = "";
+      function finish() {
+        if (!line) return;
+        // A single accepted point still needs a visible round cap.
+        paths.push({
+          line: first === last ? line + "h0" : line,
+          area: line + `L${last},144H${first}Z`,
+        });
+        line = "";
+      }
       for (const p of segment.points) {
         const sample = sampleMap.get(p.event_id);
-        if (sample?.accepted && sample.speed_mps != null)
-          path += `${path ? "L" : "M"}${scaleX(p.measured_at).toFixed(1)},${scaleY(sample.speed_mps).toFixed(1)} `;
-        else if (path) {
-          paths.push(path);
-          path = "";
+        if (!sample?.accepted || sample.speed_mps == null) {
+          finish();
+          continue;
         }
+        last = scaleX(p.measured_at).toFixed(1);
+        if (!line) first = last;
+        line += `${line ? "L" : "M"}${last},${scaleY(sample.speed_mps).toFixed(1)} `;
       }
-      if (path) paths.push(path);
-      return paths;
-    });
-    return { max, paths };
+      finish();
+    }
+    return { max, paths, scaleY };
   }, [detail]);
+  const x = scaleX(points[cursor].measured_at);
   function seek(clientX: number) {
     const rect = svg.current!.getBoundingClientRect();
     const clock =
       start +
       Math.max(
         0,
-        Math.min(1, (((clientX - rect.left) / rect.width) * 980 - 46) / 900),
+        Math.min(1, (((clientX - rect.left) / rect.width) * 1000 - 20) / 960),
       ) *
         (end - start);
     let nearest = 0,
@@ -1105,89 +1278,141 @@ function SpeedChart({
         <h3>Prędkość w czasie</h3>
         <span>km/h · pomiary po filtrze jakości</span>
       </div>
-      <svg
-        ref={svg}
-        viewBox="0 0 980 190"
-        role="slider"
-        aria-label="Kursor wykresu prędkości"
-        aria-valuemin={1}
-        aria-valuemax={points.length}
-        aria-valuenow={cursor + 1}
-        aria-valuetext={datetime(points[cursor].measured_at)}
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
-            e.preventDefault();
-            onCursor(
-              e.key === "Home"
-                ? 0
-                : e.key === "End"
-                  ? points.length - 1
-                  : Math.max(
-                      0,
-                      Math.min(
-                        points.length - 1,
-                        cursor + (e.key === "ArrowRight" ? 1 : -1),
+      <div className="chart-plot">
+        <div className="chart-scale" aria-hidden="true">
+          <span>{max}</span>
+          <span>{max / 2}</span>
+          <span>0</span>
+        </div>
+        <svg
+          ref={svg}
+          viewBox="0 0 1000 160"
+          preserveAspectRatio="none"
+          role="slider"
+          aria-label="Kursor wykresu prędkości"
+          aria-valuemin={1}
+          aria-valuemax={points.length}
+          aria-valuenow={cursor + 1}
+          aria-valuetext={cursorLabel}
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (
+              [
+                "ArrowLeft",
+                "ArrowRight",
+                "ArrowUp",
+                "ArrowDown",
+                "Home",
+                "End",
+              ].includes(e.key)
+            ) {
+              e.preventDefault();
+              onCursor(
+                e.key === "Home"
+                  ? 0
+                  : e.key === "End"
+                    ? points.length - 1
+                    : Math.max(
+                        0,
+                        Math.min(
+                          points.length - 1,
+                          cursor +
+                            (e.key === "ArrowRight" || e.key === "ArrowUp"
+                              ? 1
+                              : -1),
+                        ),
                       ),
-                    ),
-            );
-          }
-        }}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          seek(e.clientX);
-        }}
-        onPointerMove={(e) => {
-          if (e.buttons === 1) seek(e.clientX);
-        }}
-      >
-        <line x1="46" x2="946" y1="150" y2="150" className="chart-grid" />
-        <line x1="46" x2="946" y1="30" y2="30" className="chart-grid" />
-        <text x="3" y="34">
-          {Math.ceil(max)}
-        </text>
-        <text x="23" y="154">
-          0
-        </text>
-        {detail.timeline
-          .filter((t) => t.state === "unknown")
-          .map((t, i) => (
-            <rect
-              key={i}
-              x={scaleX(t.start_at)}
-              y="25"
-              width={Math.max(2, scaleX(t.end_at) - scaleX(t.start_at))}
-              height="125"
-              className="chart-gap"
+              );
+            }
+          }}
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            seek(e.clientX);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e.clientX);
+          }}
+        >
+          <defs>
+            <pattern
+              id="chart-gap-hatch"
+              patternUnits="userSpaceOnUse"
+              width="10"
+              height="10"
+              patternTransform="rotate(40)"
             >
-              <title>
-                Brak rozstrzygnięcia:{" "}
-                {duration(
-                  (Date.parse(t.end_at) - Date.parse(t.start_at)) / 1000,
-                )}
-              </title>
-            </rect>
+              <rect width="10" height="10" className="chart-band" />
+              <path className="chart-hatch" d="M0 0 V10" />
+            </pattern>
+          </defs>
+          {[16, 80, 144].map((y) => (
+            <line
+              key={y}
+              x1="20"
+              x2="980"
+              y1={y}
+              y2={y}
+              className="chart-grid"
+            />
           ))}
-        {paths.map((path, i) => (
-          <path key={i} d={path} className="speed-path" />
-        ))}
-        <line
-          x1={scaleX(points[cursor].measured_at)}
-          x2={scaleX(points[cursor].measured_at)}
-          y1="20"
-          y2="155"
-          className="chart-cursor"
-        />
-        <text x="46" y="180">
-          {time(points[0].measured_at)}
-        </text>
-        <text x="946" y="180" textAnchor="end">
-          {time(points.at(-1)!.measured_at)}
-        </text>
-      </svg>
+          {detail.timeline
+            .filter((t) => t.state === "unknown")
+            .map((t, i) => (
+              <rect
+                key={i}
+                x={scaleX(t.start_at)}
+                y="16"
+                width={Math.max(2, scaleX(t.end_at) - scaleX(t.start_at))}
+                height="128"
+                className="chart-gap"
+              >
+                <title>
+                  Brak rozstrzygnięcia:{" "}
+                  {duration(
+                    (Date.parse(t.end_at) - Date.parse(t.start_at)) / 1000,
+                  )}
+                </title>
+              </rect>
+            ))}
+          {paths.map(({ line, area }, i) => (
+            <g key={i}>
+              <path d={area} className="chart-area" />
+              <path
+                d={line}
+                className="speed-path"
+                vectorEffect="non-scaling-stroke"
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
+          <line
+            x1={x}
+            x2={x}
+            y1="8"
+            y2="152"
+            className="chart-cursor"
+            vectorEffect="non-scaling-stroke"
+          />
+          {speedMps != null && (
+            <path
+              d={`M${x},${scaleY(speedMps)}h0`}
+              className="chart-point"
+              vectorEffect="non-scaling-stroke"
+              strokeLinecap="round"
+            />
+          )}
+        </svg>
+      </div>
+      <div className="chart-axis">
+        <span>{time(points[0].measured_at)}</span>
+        <span>{time(points.at(-1)!.measured_at)}</span>
+      </div>
       <p className="muted">
-        Szare pasma: nieznany przebieg. Brak lub odrzucona prędkość przerywa
-        linię. Wykres i mapa wskazują ten sam pomiar.
+        {detail.timeline.some((t) => t.state === "unknown") &&
+          "Kreskowane pasma oznaczają przedziały bez rozstrzygnięcia. "}
+        Brak lub odrzucona prędkość przerywa linię. Wykres i mapa wskazują ten
+        sam pomiar.
       </p>
     </div>
   );

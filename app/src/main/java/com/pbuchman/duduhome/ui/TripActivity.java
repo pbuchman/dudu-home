@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.view.Gravity;
 import android.widget.*;
 import com.pbuchman.duduhome.R;
 import com.pbuchman.duduhome.trip.TripController;
@@ -32,6 +31,7 @@ public final class TripActivity extends Activity {
         MaterialUi.header(findViewById(R.id.trip_header), findViewById(R.id.trip_back),
                 getResources().getConfiguration().screenWidthDp < 600);
         MaterialUi.actions(findViewById(R.id.trip_commands));
+        arrangeTrip();
         controller=TripController.get(this);
         overlayPreferences=new TripOverlayPreferences(this);
         overlayToggle=findViewById(R.id.trip_overlay_toggle);
@@ -50,6 +50,7 @@ public final class TripActivity extends Activity {
             String current=controller.snapshot().state();
             missingPermissions = !current.equals("ACTIVE") && !HomeMonitorService.ready(this);
             if (missingPermissions) {
+                status.setTextColor(getColor(R.color.md_error));
                 status.setText(R.string.trip_permissions);
                 return;
             }
@@ -66,6 +67,30 @@ public final class TripActivity extends Activity {
         });
         HomeMonitorService.ensureStarted(this);
     }
+    private void arrangeTrip() {
+        var resources = getResources();
+        var config = resources.getConfiguration();
+        View page = findViewById(R.id.trip_page);
+        int gutter = Math.max(page.getPaddingLeft(),
+                Math.round((config.screenWidthDp - 1040) * resources.getDisplayMetrics().density / 2));
+        page.setPadding(gutter, page.getPaddingTop(), gutter, page.getPaddingBottom());
+        boolean stacked = Math.min(config.screenWidthDp, 1040) < 760 * Math.max(1f, config.fontScale);
+        LinearLayout settings = findViewById(R.id.trip_panel_settings);
+        MaterialUi.header(settings, findViewById(R.id.trip_overlay_toggle), stacked);
+        int gap = resources.getDimensionPixelSize(R.dimen.space_related);
+        if (stacked) {
+            ((LinearLayout.LayoutParams) settings.getChildAt(1).getLayoutParams()).topMargin = gap;
+            return;
+        }
+        LinearLayout metrics = findViewById(R.id.trip_measurements);
+        metrics.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < metrics.getChildCount(); i++) {
+            var size = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, i == 0 ? 3f : 2f);
+            if (i > 0) size.setMarginStart(gap);
+            metrics.getChildAt(i).setLayoutParams(size);
+        }
+    }
+
     /** Shared renderer; instrumentation supplies synthetic snapshots without starting executors. */
     public void render(TripController.Snapshot state) {
         overlayToggle.setText(overlayPreferences.visible() ? R.string.trip_overlay_hide : R.string.trip_overlay_show);
@@ -83,7 +108,11 @@ public final class TripActivity extends Activity {
                 : missingPermissions ? getString(R.string.trip_permissions)
                 : state.state().equals("PAUSED") ? "Pomiar wstrzymany"
                 : state.active() ? "Czas i dystans są liczone również w tle" : "Pomiar wstrzymany";
-        if (!message.contentEquals(status.getText())) status.setText(message);
+        if (!message.contentEquals(status.getText())) {
+            status.setTextColor(getColor(!state.error().isEmpty() || missingPermissions ? R.color.md_error
+                    : state.active() ? R.color.md_primary : R.color.md_on_variant));
+            status.setText(message);
+        }
     }
     @Override public void onResume() { super.onResume(); visible=true; handler.post(tick); }
     @Override public void onPause() { visible=false;controller.presented("trip_full",false,controller.snapshot(),"",""); handler.removeCallbacks(tick); super.onPause(); }

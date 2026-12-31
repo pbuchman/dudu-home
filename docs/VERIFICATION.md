@@ -7,6 +7,57 @@ for open hardware checks, [local development](LOCAL_DEVELOPMENT.md) for reproduc
 and [operations](OPERATIONS.md) for the current update procedure.
 A past installation is never proof of what is currently installed.
 
+## Material 3 Expressive / 1.7.0, code 41
+
+The comparison starts at 1b22120, code 40. Both versions use synthetic
+inputs. The [gallery](UI_GALLERY.md#material-3-expressive-comparison)
+keeps the original source records. Use [the native matrix](WINDOW_LAYOUT.md)
+and [the console procedure](../routebook/ui/MATERIAL.md) to repeat the checks.
+
+| Scenario | 1.6.0 | 1.7.0 |
+| --- | --- | --- |
+| Wide menu | Four main actions above four shortcuts | Two rows of actions beside four shortcuts |
+| Gate save, reopen via Settings, cancel | 1, 2, 1 activations | 1, 2, 1 activations |
+| Day to diary, edit an existing place, submit | 1, 1, 1 activations | 1, 1, 1 activations |
+| Visible desktop period measures and day stops | 7 and 1 | 7 and 1 |
+| Chrome synthetic matrix | 40 states | 40 states |
+| Minimum app target and document overflow | 44 CSS px and 0 | 44 CSS px and 0 |
+| axe violations | 0 | 0 |
+
+On the API 36 emulator, each build produced 27 synthetic window states on
+each of five display and font profiles. The code 41 checks also covered the
+76 dp inline cancel target, both animation settings, cancellation and repeated
+action guards and a first launch without dialing. Some local compact captures
+show the emulator launcher's tutorial behind the floating window. The panel
+and its controls remain visible. The release gallery uses separate captures.
+Its action fixture checks full icon opacity before taking the result frames.
+
+Chrome used both system schemes at 1586 × 992 and 320 × 640 with 200%
+text on the smaller viewport. The extra trip from a selected row to the
+measurements and back is optional. It preserves keyboard focus on long
+lists. The conflict test keeps the original revision through an update
+from another session. Saving a stale draft requires an explicit comparison
+and a separate write. A pending removal can be cancelled without a write.
+
+In a separate recorded Chrome run with 24 synthetic journeys, selecting
+the second row by keyboard exposed one selection and an enabled measurements
+button by the first sampled frame. That frame arrived at 83 ms with standard
+motion and 31 ms with reduced motion. The bounds of the row did not change
+across 47 and 49 frames respectively. Only the standard run animated the
+selection mark. These observations describe a single local run, not a timing
+guarantee. The browser suite compares each cell to its column header.
+
+Two independent implementations of the isolated contributor example
+produced matching accessibility trees in all 12 states on each of two
+rounds. The first round had a small antialiasing difference in one PNG.
+After changing the period and adding a metric, all 12 image pairs were
+identical. Both implementations passed keyboard, pointer and reload checks.
+
+Keep results for a physical installation, vendor firmware, road use,
+wake, live calls and robot actions separate. None is claimed for code 41.
+Source CI and deployment checks are tied to the exact revision in the
+release record. See [release readiness](RELEASE_READINESS.md).
+
 ## Material 3 / 1.6.0, code 40
 
 The baseline is e88712b, with additional emulator-only instrumentation for matching

@@ -1,0 +1,16 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape>
+            <solid android:color="@color/md_progress_track" />
+            <corners android:radius="@dimen/shape_pill" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <scale android:scaleWidth="100%" android:scaleGravity="start">
+            <shape>
+                <solid android:color="@color/md_primary" />
+                <corners android:radius="@dimen/shape_pill" />
+            </shape>
+        </scale>
+    </item>
+</layer-list>

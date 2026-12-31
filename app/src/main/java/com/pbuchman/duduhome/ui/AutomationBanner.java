@@ -35,7 +35,9 @@ public final class AutomationBanner {
         ((TextView) view.findViewById(R.id.banner_detail)).setText(detail(state));
         boolean compact=Boolean.TRUE.equals(view.getTag(R.id.banner_icon));
         ((ImageView) view.findViewById(R.id.banner_icon)).setImageResource(compact?R.drawable.ic_navigation_arrow:switch (state.kind()) {
-            case DEPARTURE, RETURN -> R.drawable.art_gate; case CLEANING -> R.drawable.art_cleaning;
+            case DEPARTURE, RETURN -> R.drawable.badge_drive;
+            case CLEANING -> R.drawable.art_cleaning;
+            case MOP -> R.drawable.art_mop;
             default -> R.drawable.ic_launcher;
         });
         ProgressBar bar = view.findViewById(R.id.banner_progress);

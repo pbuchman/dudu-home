@@ -73,7 +73,7 @@ to the available safe height; a short viewport scrolls the address while the clo
 keeping the whole card reachable, and survives temporary automation suppression. It is non-focusable,
 receives touches within its own window, and has no full-screen transparent input surface.
 The automation banner, separate from the 286 dp address card, is at most 560 dp wide
-when floating and 720 dp inline. The earlier compact banner used a 350 dp maximum.
+when floating. In the menu it fills the available width of the status area.
 Its **Anuluj** control stays reachable in the bounded window. The floating banner uses the
 same 350 ms non-button hold and horizontal drag with its own persistent position.
 The inline menu banner stays in place. **Anuluj tę próbę**

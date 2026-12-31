@@ -7,6 +7,7 @@
   },
   "shared": {
     "ui/MaterialUi": "button.setTextColor(button.getContext().getColorStateList(",
+    "ui/MenuViewport": "class MenuViewport extends ScrollView",
     "ui/FormPanel": "class FormPanel extends LinearLayout",
     "ui/ContentDialogs": "dialog.show()",
     "ui/FloatingPanelPosition": "windows.addView(panel,layout)",
@@ -71,9 +72,9 @@
       "entry": "Launcher, monitor notification or return from action",
       "source": "ui/MainActivity",
       "template": "activity_main#menu_content",
-      "bind": ["MaterialUi.safeArea(", "MaterialUi.header(", "MaterialUi.actions(", "R.id.action_tiles", "R.id.automation_status", "R.string.automation_permissions_missing", "R.string.import_failed"],
+      "bind": ["MaterialUi.safeArea(", "MaterialUi.header(", "MaterialUi.actions(", "MaterialUi.buttonSemantics(", "R.id.automation_status", "R.string.automation_permissions_missing", "R.string.import_failed"],
       "recovery": "Show disabled automation, missing permission or failed private import in the status. Busy taps report a toast. Back removes only this task.",
-      "test": "GalleryChecks#four action tiles"
+      "test": "ui/WindowLayoutChecks#two by two actions beside four shortcuts"
     },
     {
       "id": "number",
@@ -98,8 +99,8 @@
       "entry": "Home > Ustawienia",
       "source": "ui/MainActivity",
       "template": "ui/ContentDialogs",
-      "bind": [".setTitle(R.string.settings)", ".setItems("],
-      "recovery": "Scroll to all six commands. Back dismisses without invoking a command.",
+      "bind": [".setTitle(R.string.settings)", ".setAdapter(choices,", "openSetting(choices.getItem(position))", "case IMPORT -> navigation.pick()"],
+      "recovery": "Scroll to six commands bound by stable IDs. Back dismisses without invoking a command.",
       "test": "ui/PassiveWindowChecks#import setting is reachable in the real scrollable dialog"
     },
     {
@@ -107,7 +108,7 @@
       "entry": "Settings > Lokalizacja",
       "source": "ui/MainActivity",
       "template": "ui/ContentDialogs",
-      "bind": [".setTitle(\"Lokalizacja\")"],
+      "bind": [".setTitle(R.string.settings_location)"],
       "recovery": "Close the setup guidance or installed state. Use the private installer to make changes.",
       "test": "ui/WindowLayoutChecks#window-location"
     },
@@ -143,9 +144,9 @@
       "entry": "Home > three ordered slots and Test internetu",
       "source": "ui/NavigationPanel",
       "template": "activity_main#navigation_tiles",
-      "bind": ["R.id.navigation_slot_1", "R.id.navigation_slot_2", "R.id.navigation_slot_3", "R.id.internet_speed_tile", "refreshSpeedTile()"],
+      "bind": ["R.id.navigation_slot_1", "R.id.navigation_slot_2", "R.id.navigation_slot_3", "R.id.internet_speed_tile", "refreshSpeedTile()", "previous.setNextFocusDownId(id)", "tile.setNextFocusUpId(previous.getId())"],
       "recovery": "Load failure shows empty slots and a toast. A singleton requests Maps directly. Multiple destinations open the chooser. A missing test activity restores the shortcut.",
-      "test": "ui/SpeedTileChecks#three destination slots and one speed tile"
+      "test": "ui/SpeedTileChecks#Down moves from destination three to the speed tile"
     },
     {
       "id": "empty-slot",
@@ -179,7 +180,7 @@
       "entry": "Gate tile or guarded automatic departure and return",
       "source": "ui/MainActivity",
       "template": "activity_main#call_status_content",
-      "bind": ["R.id.progress", "R.id.status_icon", "R.id.status_title", "R.id.status_description", "R.id.error_actions", "showCooldownAndFinish("],
+      "bind": ["R.id.progress", "R.id.status_icon", "R.id.status_title", "R.id.status_description", "R.id.error_actions", "showCooldownAndFinish(", "MaterialUi.confirm(statusIcon)"],
       "recovery": "Respect cooldown. Own outgoing then idle indicates call success. Error waits for explicit Retry or Close.",
       "test": "GalleryChecks#gate-cooldown"
     },
@@ -215,8 +216,8 @@
       "entry": "Automation status while home is visible",
       "source": "ui/ProgressOverlay",
       "template": "automation_progress#banner_body",
-      "bind": ["AutomationBanner.create(activity)", "AutomationBanner.render(inline,state)"],
-      "recovery": "Show detection, queue, running or terminal text. Cancel only the displayed occurrence. Yield to foreground action UI.",
+      "bind": ["AutomationBanner.create(activity)", "AutomationBanner.render(inline,state)", "host.addView(inline,"],
+      "recovery": "Replace idle status in the reserved footer for detection, queue, running or terminal text. Cancel only the displayed occurrence. Yield to foreground action UI.",
       "test": "ProgressChecks#one inline banner"
     },
     {

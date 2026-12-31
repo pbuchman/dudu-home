@@ -17,6 +17,11 @@ const device = '00000000-0000-4000-8000-000000008001';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const snapshot = (points, overrides = {}) => ({ device_id: device, revision: 4, metadata_revision: 0, points, places: [], has_before: false, has_after: false, ...overrides });
 const near = (actual, expected, tolerance = 1e-7) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} differs from ${expected}`);
+const selectSegment = (page, group, name) =>
+  page.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true }).click();
+const inCarTime = (page, scope) => page.locator(scope).locator('dl')
+  .filter({ has: page.locator('dt').filter({ hasText: /^Czas w samochodzie$/ }) })
+  .locator('dd:not(.recorded-explanation)');
 function recording(start = '2026-10-05T08:00:00.000Z') {
   let t = Date.parse(start), lon = 0, sequence = 1, direction = 1;
   const points = [];
@@ -259,21 +264,21 @@ async function browserAcceptance(t, require, web, testDevice, post, archive, get
       const errors = [], busy = []; page.on('pageerror', error => errors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
       page.on('response', response => { if (response.status() === 429) busy.push(response.url()); });
-      await page.goto(web); await page.getByLabel('Wybrany dzień').fill('2026-10-05'); await page.getByRole('button', { name: 'Analizy', exact: true }).click();
+      await page.goto(web); await page.getByLabel('Wybrany dzień').fill('2026-10-05'); await selectSegment(page, 'Widok', 'Analizy');
       await page.getByRole('heading', { name: 'Dziennik podróży' }).waitFor();
       await page.locator('.journey-row').first().waitFor(); await page.getByLabel('Pozycja w podróży', { exact: true }).waitFor();
       assert.equal(await page.title(), 'Routebook · prywatna historia'); assert.equal(await page.locator('.journey-row').count(), 2);
-      assert.equal(await page.locator('.recorded-metric dd').first().innerText(), '32 min 20 s', 'real archive parking time must reach the rendered analytics metric');
+      assert.equal(await inCarTime(page, '.period-card').innerText(), '32 min 20 s', 'real archive parking time must reach the rendered analytics metric');
       const recordedEvidence = process.env.ROUTEBOOK_ANALYTICS_EVIDENCE ?? tmpdir();
       await mkdir(recordedEvidence, { recursive: true });
       await page.screenshot({ path: resolve(recordedEvidence, 'routebook-recorded-parking-desktop.png'), fullPage: true });
-      await page.getByRole('button', { name: 'Tydzień', exact: true }).click();
+      await selectSegment(page, 'Okres analiz', 'Tydzień');
       await page.locator('.period-caption').filter({ hasText: /2026-10-05\s.*2026-10-11/ }).waitFor();
       await page.getByLabel('Pozycja w podróży', { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Miesiąc', exact: true }).click();
+      await selectSegment(page, 'Okres analiz', 'Miesiąc');
       await page.locator('.period-caption').filter({ hasText: /2026-10-01\s.*2026-10-31/ }).waitFor();
       await page.getByLabel('Pozycja w podróży', { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Dzień', exact: true }).last().click();
+      await selectSegment(page, 'Okres analiz', 'Dzień');
       await page.getByLabel('Data okresu', { exact: true }).fill('2026-10-01');
       await page.getByText('Brak podróży w tym okresie. Brak obserwacji nie oznacza postoju.', { exact: true }).waitFor();
       assert.equal(await page.getByLabel('Pozycja w podróży', { exact: true }).count(), 0, 'empty selection must clear prior geometry and replay');
@@ -349,19 +354,19 @@ async function browserAcceptance(t, require, web, testDevice, post, archive, get
       await post(points);
       const day = await get('day?date=2026-10-08'); assert.equal(day.recorded_seconds, 320); assert.equal(day.in_car_seconds, 20); assert.equal(day.estimated_excluded_seconds, 300);
       await page.goto(web); await page.getByLabel('Wybrany dzień').fill('2026-10-08');
-      const primary = page.locator('.recorded-metric dd').first();
+      const primary = inCarTime(page, '.summary, .period-card');
       await primary.filter({ hasText: /^20 s$/ }).waitFor();
       await page.getByText('Zapis GPS i korekta', { exact: true }).click();
       assert.ok((await page.locator('.correction-detail').innerText()).includes('5 min 20 s'));
-      await page.getByRole('button', { name: 'Zakres', exact: true }).click();
+      await selectSegment(page, 'Widok', 'Zakres');
       await page.getByLabel('Od', { exact: true }).fill('2026-10-08'); await page.getByLabel('Do', { exact: true }).fill('2026-10-08');
       await page.getByRole('button', { name: 'Pokaż zakres', exact: true }).click();
       await primary.filter({ hasText: /^20 s$/ }).waitFor();
       await page.getByText('Dane dzienne (1)', { exact: true }).click();
       assert.ok((await page.getByRole('table').innerText()).includes('20 s'));
-      await page.getByRole('button', { name: 'Analizy', exact: true }).click();
+      await selectSegment(page, 'Widok', 'Analizy');
       await primary.filter({ hasText: /^20 s$/ }).waitFor();
-      await page.locator('.journey-detail .recorded-metric').filter({ hasText: '20 s' }).waitFor();
+      await inCarTime(page, '.journey-detail').filter({ hasText: /^20 s$/ }).waitFor();
       assert.ok((await page.locator('.period-card').innerText()).includes('Czas szacowany'));
       const evidence = process.env.ROUTEBOOK_ANALYTICS_EVIDENCE ?? tmpdir();
       await page.screenshot({ path: resolve(evidence, 'routebook-corrected-real-desktop.png'), fullPage: true });
@@ -372,7 +377,7 @@ async function browserAcceptance(t, require, web, testDevice, post, archive, get
       // estimate. Native SSE must refresh both list and detail without navigation.
       await post([point(305)]);
       await primary.filter({ hasText: /^5 min 25 s$/ }).waitFor();
-      await page.locator('.journey-detail .recorded-metric').filter({ hasText: '5 min 25 s' }).waitFor();
+      await inCarTime(page, '.journey-detail').filter({ hasText: /^5 min 25 s$/ }).waitFor();
       const after = await get('day?date=2026-10-08'); assert.equal(after.recorded_seconds, 325); assert.equal(after.excluded_tail_seconds, 0);
       assert.equal(await page.locator('vite-error-overlay').count(), 0);
       assert.ok(busy.every(url => new URL(url).pathname.startsWith('/v1/analytics')));

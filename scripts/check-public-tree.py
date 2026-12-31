@@ -127,38 +127,65 @@ def inspect(name, data, current_style=False):
     if re.search(rb'(?<![\w.])(?:https?://)?(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2})(?![\w.])', data):
         errors.add((name, 'private device address'))
 
-entries = git('ls-files', '-s', '-z').split(b'\0')
-count = 0
-seen = set()
-for entry in entries:
-    if not entry:
-        continue
-    meta, name = entry.split(b'\t', 1)
-    blob = meta.split()[1].decode()
-    name = name.decode()
-    inspect(name, git('cat-file', 'blob', blob), current_style=True)
-    seen.add((name, blob))
-    count += 1
-if not count:
-    sys.exit('No staged/tracked files to inspect.')
-if args.working_tree:
-    for raw in git('ls-files', '--cached', '--others', '--exclude-standard', '-z').split(b'\0'):
-        if raw:
-            name = raw.decode()
-            path = root / name
-            if path.is_file(): inspect(name, path.read_bytes(), current_style=True)
-if args.all_history:
-    for rev in git('rev-list', '--all').decode().splitlines():
-        inspect('commit-message', git('show', '-s', '--format=%B', rev))
-        for entry in git('ls-tree', '-r', '-z', rev).split(b'\0'):
-            if not entry:
-                continue
-            meta, name = entry.split(b'\t', 1)
-            blob = meta.split()[2].decode()
-            name = name.decode()
-            if (name, blob) not in seen:
-                inspect(name, git('cat-file', 'blob', blob))
-                seen.add((name, blob))
+def read_blob(batch, oid):
+    # Reuse one Git process. A blob may contain newlines and NULs, so use
+    # the protocol's byte count and verify its terminator before proceeding.
+    key = oid.encode('ascii')
+    batch.stdin.write(key + b'\n')
+    batch.stdin.flush()
+    header = batch.stdout.readline().split()
+    if len(header) != 3 or header[:2] != [key, b'blob'] or not header[2].isdigit():
+        sys.exit('Git did not return the requested blob')
+    size = int(header[2])
+    data = batch.stdout.read(size)
+    if len(data) != size or batch.stdout.read(1) != b'\n':
+        sys.exit('Incomplete Git blob response')
+    return data
+
+
+with subprocess.Popen(['git', 'cat-file', '--batch'], cwd=root,
+                      stdin=subprocess.PIPE, stdout=subprocess.PIPE) as batch:
+    entries = git('ls-files', '-s', '-z').split(b'\0')
+    count = 0
+    seen = set()
+    for entry in entries:
+        if not entry:
+            continue
+        meta, name = entry.split(b'\t', 1)
+        blob = meta.split()[1].decode()
+        name = name.decode()
+        inspect(name, read_blob(batch, blob), current_style=True)
+        seen.add((name, blob))
+        count += 1
+    if not count:
+        sys.exit('No staged/tracked files to inspect.')
+    if args.working_tree:
+        for raw in git('ls-files', '--cached', '--others', '--exclude-standard', '-z').split(b'\0'):
+            if raw:
+                name = raw.decode()
+                path = root / name
+                if path.is_file(): inspect(name, path.read_bytes(), current_style=True)
+    if args.all_history:
+        history = git('log', '--all', '--no-show-signature', '--format=%H%x00%B', '-z')
+        fields = history.split(b'\0')
+        if fields.pop() != b'' or len(fields) % 2:
+            sys.exit('Incomplete Git history response')
+        if set(fields[::2]) != set(git('rev-list', '--all').splitlines()):
+            sys.exit('Git commit list changed during inspection')
+        for index in range(0, len(fields), 2):
+            rev = fields[index].decode()
+            inspect('commit-message', fields[index + 1] + b'\n')
+            for entry in git('ls-tree', '-r', '-z', rev).split(b'\0'):
+                if not entry:
+                    continue
+                meta, name = entry.split(b'\t', 1)
+                blob = meta.split()[2].decode()
+                name = name.decode()
+                if (name, blob) not in seen:
+                    inspect(name, read_blob(batch, blob))
+                    seen.add((name, blob))
+if batch.returncode != 0:
+    sys.exit('Git blob scan failed')
 for name, reason in sorted(reviews):
     print(f'REVIEW {name}: {reason}')
 if errors:

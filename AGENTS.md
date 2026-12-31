@@ -131,3 +131,9 @@ For UI work start with [docs/MATERIAL.md](docs/MATERIAL.md). For Routebook use
 example. For Android check [docs/android-views.json](docs/android-views.json).
 Register real surfaces and journeys in the relevant inventory. Keep exercises
 outside production. Change a shared rule, example, guidance and test together.
+
+Keep cancellation in a stable region and exercise the real settings rows.
+For Routebook, preserve row focus and place revisions across live updates.
+Check normal and reduced motion separately from the static capture matrix.
+Use the paired version and code in the [gallery runner](scripts/capture-readme.py)
+and run `python3 scripts/test-capture-profiles.py` before updating a gallery.
